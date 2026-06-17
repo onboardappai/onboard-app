@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ON BOARD - לוח בקרה חי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Assistant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: {
+    primary: '#2D5AFE', 'primary-dark': '#1E40CC', 'primary-light': '#E8EEFF',
+    secondary: '#F5F7FA', accent: '#FF9F43', 'app-text': '#1A202C',
+    'app-error': '#EE5253', 'app-success': '#10AC84', 'app-muted': '#94A3B8',
+    'sidebar-bg': '#0F172A',
+  }}}}
+</script>
+<style>
+  *{font-family:'Assistant',sans-serif}h1,h2,h3,h4{font-family:'Heebo',sans-serif}
+  body{background:#F1F5F9;color:#1A202C}
+  .sidebar-link{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;color:#CBD5E1;transition:.2s;cursor:pointer;font-weight:500}
+  .sidebar-link:hover{background:rgba(255,255,255,.05);color:#fff}
+  .sidebar-link.active{background:#2D5AFE;color:#fff;box-shadow:0 8px 20px rgba(45,90,254,.35)}
+  .card{background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.04);border:1px solid #F1F5F9}
+  .card-flat{background:#fff;border-radius:18px;border:1px solid #E2E8F0}
+  .chip{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+  .chip-blue{background:#E8EEFF;color:#2D5AFE}.chip-orange{background:#FFF1DF;color:#FF9F43}
+  .chip-green{background:#DCFCE7;color:#10AC84}.chip-red{background:#FEE2E2;color:#EE5253}
+  .btn-primary{background:#2D5AFE;color:#fff;border-radius:12px;padding:10px 20px;font-weight:600;transition:.2s}
+  .btn-primary:hover{background:#1E40CC;transform:translateY(-1px);box-shadow:0 8px 20px rgba(45,90,254,.3)}
+  .btn-outline{border:1.5px solid #E2E8F0;color:#1A202C;border-radius:12px;padding:9px 20px;font-weight:600;background:#fff;transition:.2s}
+  .btn-outline:hover{border-color:#2D5AFE;color:#2D5AFE}
+  .btn-ghost{color:#64748B;padding:8px 16px;border-radius:10px;font-weight:500;transition:.2s}
+  .btn-ghost:hover{background:#F1F5F9;color:#1A202C}
+  .btn-danger{background:#EE5253;color:#fff;border-radius:12px;padding:10px 20px;font-weight:600;transition:.2s}
+  .btn-danger:hover{background:#D63031}
+  .day-cell{aspect-ratio:1.4/1;border-radius:10px;padding:8px;display:flex;flex-direction:column;cursor:pointer;transition:.15s;border:1px solid #F1F5F9;background:#fff;position:relative;min-height:90px}
+  .day-cell:hover{border-color:#2D5AFE;box-shadow:0 4px 12px rgba(45,90,254,.1)}
+  .day-cell.today{border-color:#2D5AFE;background:#F8FAFF}
+  .day-cell.today .day-num{background:#2D5AFE;color:#fff}
+  .day-cell.muted{opacity:.4;background:#F8FAFC}
+  .day-num{font-size:14px;font-weight:700;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+  .event-tag{font-size:10px;padding:2px 6px;border-radius:4px;margin-top:2px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toggle{width:44px;height:24px;background:#CBD5E1;border-radius:999px;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+  .toggle.on{background:#2D5AFE}
+  .toggle::after{content:'';position:absolute;top:2px;right:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s}
+  .toggle.on::after{right:22px}
+  .bar{background:#E8EEFF;border-radius:8px 8px 0 0;transition:.5s;min-height:4px}
+  .bar-active{background:#2D5AFE}
+  .hidden-screen{display:none}
+  .visible-screen{display:block;animation:fadeIn .25s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  .toast{position:fixed;bottom:24px;left:24px;background:#1A202C;color:#fff;padding:14px 22px;border-radius:14px;font-weight:500;z-index:100;opacity:0;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .toast.show{opacity:1}
+  .toast.success{background:#10AC84}.toast.error{background:#EE5253}
+  ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px}
+  .pulse-dot{width:8px;height:8px;border-radius:50%;background:#10AC84;box-shadow:0 0 0 0 rgba(16,172,132,.7);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,172,132,.7)}70%{box-shadow:0 0 0 10px rgba(16,172,132,0)}100%{box-shadow:0 0 0 0 rgba(16,172,132,0)}}
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:90;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border-radius:24px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;padding:32px}
+  .gradient-card{background:linear-gradient(135deg,#2D5AFE 0%,#5B7FFF 100%)}
+  .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10AC84;margin-left:6px;animation:pulse 2s infinite}
+  .input-field{width:100%;background:#F5F7FA;border:0;border-radius:12px;padding:12px 16px;font-size:14px;outline:none;transition:.2s}
+  .input-field:focus{box-shadow:0 0 0 2px #2D5AFE;background:#fff}
+</style>
+</head>
+<body>
+
+<div class="flex min-h-screen">
+  <aside class="w-64 bg-sidebar-bg text-white p-5 flex flex-col fixed h-screen">
+    <div class="flex items-center gap-3 mb-8 px-2">
+      <div class="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center font-bold text-xl">OB</div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight">ON BOARD</h1>
+        <p class="text-xs text-slate-400">Smart Schedule AI<span class="live-dot"></span></p>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-1.5">
+      <a class="sidebar-link active" data-screen="dashboard"><span class="text-xl">🏠</span><span>דף הבית</span></a>
+      <a class="sidebar-link" data-screen="calendar"><span class="text-xl">📅</span><span>יומן</span></a>
+      <a class="sidebar-link" data-screen="shifts"><span class="text-xl">🚑</span><span>משמרות</span></a>
+      <a class="sidebar-link" data-screen="courses"><span class="text-xl">📚</span><span>קורסים ומבחנים</span></a>
+      <a class="sidebar-link" data-screen="analytics"><span class="text-xl">📊</span><span>תובנות AI</span></a>
+      <a class="sidebar-link" data-screen="settings"><span class="text-xl">⚙️</span><span>אילוצים והגדרות</span></a>
+    </nav>
+    <div class="mt-auto">
+      <div class="bg-gradient-to-br from-primary to-blue-500 rounded-2xl p-4 mb-4">
+        <p class="text-2xl mb-1">⚡</p>
+        <p class="font-bold text-sm">שדרג ל־PRO</p>
+        <p class="text-xs text-white/80 mt-1 mb-3">ניתוח סילבוס AI ללא הגבלה</p>
+        <button class="bg-white text-primary text-xs font-bold px-3 py-2 rounded-lg w-full" onclick="App.showToast('🎉 התחלת ניסיון 7 ימים חינם')">התחל ניסיון</button>
+      </div>
+      <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-white/5 cursor-pointer" id="user-card">
+        <div class="w-10 h-10 rounded-full bg-primary/30 flex items-center justify-center font-bold" id="user-avatar">ש</div>
+        <div class="flex-1">
+          <p class="text-sm font-semibold" id="user-name">שחר פליישמן</p>
+          <p class="text-xs text-slate-400" id="user-role">סטודנט / מד״א</p>
+        </div>
+        <span class="text-slate-400">⋯</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 mr-64">
+    <header class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between sticky top-0 z-40">
+      <div>
+        <h2 id="page-title" class="text-2xl font-bold">דף הבית</h2>
+        <p id="page-sub" class="text-sm text-app-muted">תמונת מצב חי • הנתונים נשמרים אוטומטית</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <input type="text" id="search-input" placeholder="🔍 חפש משמרת, מבחן או קורס..." class="bg-secondary border-0 rounded-xl px-4 py-2.5 text-sm w-72 outline-none focus:ring-2 focus:ring-primary"/>
+        <button class="btn-outline" onclick="App.openPersonaModal()">👥 החלף פרסונה</button>
+        <button class="btn-primary" onclick="App.openAddModal()">+ הוסף אירוע</button>
+        <button class="w-10 h-10 rounded-xl bg-secondary hover:bg-slate-200 flex items-center justify-center relative" onclick="App.showToast('אין התראות חדשות')">
+          🔔<span id="notif-dot" class="absolute top-1 left-1 w-2 h-2 bg-app-error rounded-full"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="p-8">
+      <!-- DASHBOARD -->
+      <section id="screen-dashboard" class="visible-screen">
+        <div class="grid grid-cols-4 gap-5 mb-6">
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2"><p class="text-sm text-app-muted">שעות עבודה השבוע</p><span class="text-xl">🚑</span></div>
+            <p class="text-3xl font-bold" id="kpi-work-hours">0<span class="text-base text-app-muted font-normal">h</span></p>
+            <p class="text-xs text-app-success font-semibold mt-1" id="kpi-work-trend">—</p>
+          </div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2"><p class="text-sm text-app-muted">שעות לימוד</p><span class="text-xl">📚</span></div>
+            <p class="text-3xl font-bold" id="kpi-study-hours">0<span class="text-base text-app-muted font-normal">h</span></p>
+            <p class="text-xs text-app-muted font-semibold mt-1" id="kpi-study-trend">—</p>
+          </div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2"><p class="text-sm text-app-muted">צפי שכר השבוע</p><span class="text-xl">💰</span></div>
+            <p class="text-3xl font-bold" id="kpi-salary">₪0</p>
+            <p class="text-xs text-app-muted font-semibold mt-1" id="kpi-salary-info">—</p>
+          </div>
+          <div class="card p-5">
+            <div class="flex items-center justify-between mb-2"><p class="text-sm text-app-muted">ציון איזון</p><span class="text-xl">⚖️</span></div>
+            <p class="text-3xl font-bold text-app-success" id="kpi-balance">0<span class="text-base text-app-muted font-normal">/100</span></p>
+            <p class="text-xs text-app-success font-semibold mt-1" id="kpi-balance-label">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6 mb-6">
+          <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-lg">מד עומס שבועי</h3>
+              <span class="chip" id="stress-chip">—</span>
+            </div>
+            <div class="flex items-center gap-6">
+              <div id="stress-ring" class="w-32 h-32 flex items-center justify-center" style="border-radius:50%;background:conic-gradient(#10AC84 0% 0%,#F1F5F9 0% 100%)">
+                <div class="bg-white w-24 h-24 rounded-full flex flex-col items-center justify-center">
+                  <span class="text-3xl font-bold" id="stress-pct">0%</span>
+                  <span class="text-[10px] text-app-muted">עומס</span>
+                </div>
+              </div>
+              <div class="flex-1 space-y-2.5 text-sm" id="stress-list"></div>
+            </div>
+            <div class="mt-4 p-3.5 rounded-xl border text-sm flex gap-2" id="stress-tip">
+              <span>💡</span><span id="stress-tip-text">—</span>
+            </div>
+          </div>
+
+          <div class="card p-6 col-span-2">
+            <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-lg">🤖 תובנת AI יומית</h3></div>
+            <div class="grid grid-cols-3 gap-4" id="ai-insights"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6 mb-6">
+          <div class="card p-6 col-span-2">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-lg">המשימות הקרובות</h3>
+              <button class="btn-ghost text-sm" onclick="App.navigate('calendar')">צפה ביומן ←</button>
+            </div>
+            <div class="space-y-3" id="upcoming-events"></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="font-bold text-lg mb-1">יעדים השבוע</h3>
+            <p class="text-xs text-app-muted mb-5">מתעדכן בזמן אמת</p>
+            <div class="space-y-4" id="goals-progress"></div>
+            <button class="btn-outline w-full mt-5 text-sm" onclick="App.navigate('settings')">ערוך יעדים</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-6">
+          <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div><h3 class="font-bold text-lg">שעות עבודה לפי יום</h3><p class="text-xs text-app-muted" id="hours-summary">—</p></div>
+            </div>
+            <div class="flex items-end justify-between gap-3 h-44" id="hours-bars"></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="font-bold text-lg mb-1">פירוט סוגי אירועים</h3>
+            <p class="text-xs text-app-muted mb-4">לפי כמות אירועים פעילים</p>
+            <div id="events-breakdown"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section id="screen-calendar" class="hidden-screen">
+        <div class="card p-6 mb-6">
+          <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-3">
+              <button class="w-10 h-10 rounded-xl bg-secondary hover:bg-slate-200 flex items-center justify-center" onclick="App.changeMonth(-1)">›</button>
+              <h3 class="font-bold text-2xl" id="cal-month">—</h3>
+              <button class="w-10 h-10 rounded-xl bg-secondary hover:bg-slate-200 flex items-center justify-center" onclick="App.changeMonth(1)">‹</button>
+              <button class="btn-outline text-sm mr-2" onclick="App.goToday()">היום</button>
+            </div>
+            <button class="btn-primary text-sm" onclick="App.openAddModal()">+ אירוע</button>
+          </div>
+          <div class="grid grid-cols-7 gap-2 text-center text-xs text-app-muted mb-2 font-semibold">
+            <div>ראשון</div><div>שני</div><div>שלישי</div><div>רביעי</div><div>חמישי</div><div>שישי</div><div>שבת</div>
+          </div>
+          <div class="grid grid-cols-7 gap-2" id="cal-grid"></div>
+          <div class="flex flex-wrap gap-4 mt-5 pt-5 border-t text-sm">
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-blue-200"></span>משמרת</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-green-200"></span>חלון לימוד</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-orange-200"></span>מבחן/מטלה</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-200"></span>התנגשות</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6">
+          <div class="card p-6 col-span-2">
+            <h3 class="font-bold text-lg mb-4" id="day-detail-title">פירוט יום</h3>
+            <div id="day-detail-list" class="space-y-3"></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="font-bold mb-4">סטטיסטיקת חודש</h3>
+            <div class="space-y-3 text-sm" id="month-stats"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SHIFTS -->
+      <section id="screen-shifts" class="hidden-screen">
+        <div class="grid grid-cols-4 gap-5 mb-6" id="shifts-kpis"></div>
+        <div class="card p-6 mb-6">
+          <div class="flex justify-between mb-4">
+            <h3 class="font-bold text-lg">היסטוריית משמרות</h3>
+            <button class="btn-primary text-sm" onclick="App.openAddModal('shift')">+ הוסף משמרת</button>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-sm">
+            <thead><tr class="text-app-muted text-right border-b">
+              <th class="py-3 font-semibold">תאריך</th><th class="py-3 font-semibold">סוג</th>
+              <th class="py-3 font-semibold">שעות</th><th class="py-3 font-semibold">מיקום</th>
+              <th class="py-3 font-semibold">תשלום</th><th class="py-3 font-semibold">סטטוס</th><th class="py-3"></th>
+            </tr></thead>
+            <tbody id="shifts-tbody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- COURSES -->
+      <section id="screen-courses" class="hidden-screen">
+        <div class="grid grid-cols-3 gap-6 mb-6" id="courses-grid"></div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section id="screen-analytics" class="hidden-screen">
+        <div class="grid grid-cols-3 gap-6 mb-6">
+          <div class="card p-6">
+            <p class="text-sm text-app-muted mb-1">ציון איזון כללי</p>
+            <p class="text-4xl font-bold text-app-success mb-2" id="ana-balance">0<span class="text-xl text-app-muted">/100</span></p>
+            <div class="h-2 bg-secondary rounded-full mt-4 overflow-hidden"><div id="ana-balance-bar" class="h-full bg-app-success" style="width:0%"></div></div>
+          </div>
+          <div class="card p-6">
+            <p class="text-sm text-app-muted mb-1">סך אירועים החודש</p>
+            <p class="text-4xl font-bold text-primary mb-2" id="ana-events">0</p>
+            <p class="text-xs text-app-muted" id="ana-events-info">—</p>
+          </div>
+          <div class="card p-6">
+            <p class="text-sm text-app-muted mb-1">סך שעות עבודה</p>
+            <p class="text-4xl font-bold text-accent mb-2" id="ana-work">0<span class="text-xl text-app-muted">ש׳</span></p>
+            <p class="text-xs text-app-muted" id="ana-work-info">—</p>
+          </div>
+        </div>
+
+        <div class="card p-6 mb-6">
+          <h3 class="font-bold text-lg mb-1">חלוקת זמן: עבודה מול לימודים</h3>
+          <p class="text-xs text-app-muted mb-5" id="ana-pie-info">—</p>
+          <div class="flex items-center gap-8">
+            <svg viewBox="0 0 200 200" class="w-48 h-48" id="ana-pie"></svg>
+            <div class="flex-1 space-y-3" id="ana-pie-legend"></div>
+          </div>
+        </div>
+
+        <div class="card p-6">
+          <h3 class="font-bold text-lg mb-4">💡 תובנות חכמות מהנתונים שלך</h3>
+          <div class="space-y-3" id="ana-insights"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="screen-settings" class="hidden-screen">
+        <div class="grid grid-cols-3 gap-6">
+          <div class="col-span-2 space-y-6">
+            <div class="card p-6">
+              <h3 class="font-bold text-lg mb-1">⚙️ אילוצים חכמים</h3>
+              <p class="text-sm text-app-muted mb-5">כללים שהאלגוריתם של ON BOARD ישמור עליהם אוטומטית.</p>
+              <div class="space-y-3" id="settings-list"></div>
+            </div>
+            <div class="card p-6">
+              <h3 class="font-bold text-lg mb-1">🎯 יעדים שבועיים</h3>
+              <p class="text-sm text-app-muted mb-5">השינויים נשמרים אוטומטית.</p>
+              <div class="grid grid-cols-2 gap-4" id="goals-inputs"></div>
+            </div>
+            <div class="card p-6 border-2 border-app-error/30 bg-red-50/30">
+              <h3 class="font-bold text-lg mb-1 text-app-error">⚠️ אזור מסוכן</h3>
+              <p class="text-sm text-app-muted mb-3">איפוס כל הנתונים מחזיר את האפליקציה למצב ברירת המחדל.</p>
+              <button class="btn-danger text-sm" onclick="App.resetData()">🗑 אפס את כל הנתונים</button>
+            </div>
+          </div>
+          <div class="space-y-6">
+            <div class="card p-6">
+              <div class="flex items-center gap-4 mb-5">
+                <div class="w-16 h-16 rounded-full bg-primary text-white flex items-center justify-center text-2xl font-bold" id="prof-avatar">ש</div>
+                <div>
+                  <h3 class="font-bold" id="prof-name">—</h3>
+                  <p class="text-xs text-app-muted" id="prof-role">—</p>
+                </div>
+              </div>
+              <div class="space-y-3">
+                <div><label class="text-xs text-app-muted">שם מלא</label><input class="input-field mt-1" id="profile-name-input"/></div>
+                <div><label class="text-xs text-app-muted">תפקיד</label><input class="input-field mt-1" id="profile-role-input"/></div>
+                <div><label class="text-xs text-app-muted">מוסד לימודים</label><input class="input-field mt-1" id="profile-inst-input"/></div>
+              </div>
+            </div>
+            <div class="card p-6 gradient-card text-white">
+              <p class="text-3xl mb-2">⚡</p><h3 class="font-bold text-lg">PRO</h3>
+              <p class="text-sm text-white/85 mt-1 mb-3">ניתוח סילבוס AI ללא הגבלה</p>
+              <p class="text-3xl font-bold mb-3">₪19<span class="text-base">/חודש</span></p>
+              <button class="bg-white text-primary px-4 py-2.5 rounded-xl font-bold w-full" onclick="App.showToast('🎉 התחלת ניסיון 7 ימים חינם')">התחל ניסיון</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- ADD EVENT MODAL -->
+<div id="addModal" class="modal-overlay">
+  <div class="modal">
+    <div class="flex justify-between items-center mb-5">
+      <h3 class="font-bold text-2xl" id="modal-title">הוספת אירוע חדש</h3>
+      <button class="text-app-muted text-2xl" onclick="App.closeAddModal()">×</button>
+    </div>
+    <p class="text-sm font-semibold mb-2">סוג אירוע</p>
+    <div class="grid grid-cols-3 gap-2 mb-5" id="event-type-buttons">
+      <button class="event-type-btn p-4 rounded-xl text-center" data-type="shift"><div class="text-2xl">🚑</div><p class="text-sm mt-1 font-semibold">משמרת</p></button>
+      <button class="event-type-btn p-4 rounded-xl text-center" data-type="study"><div class="text-2xl">📚</div><p class="text-sm mt-1 font-semibold">לימודים</p></button>
+      <button class="event-type-btn p-4 rounded-xl text-center" data-type="exam"><div class="text-2xl">📝</div><p class="text-sm mt-1 font-semibold">מבחן/מטלה</p></button>
+    </div>
+    <div class="space-y-4 mb-5">
+      <div><label class="text-sm font-semibold block mb-2">כותרת</label>
+        <input type="text" id="ev-title" class="input-field" placeholder="לדוג׳ - משמרת בוקר במד״א"/></div>
+      <div><label class="text-sm font-semibold block mb-2">מיקום (אופציונלי)</label>
+        <input type="text" id="ev-location" class="input-field" placeholder="לדוג׳ - קרית יובל"/></div>
+      <div class="grid grid-cols-3 gap-3">
+        <div><label class="text-sm font-semibold block mb-2">תאריך</label><input type="date" id="ev-date" class="input-field"/></div>
+        <div><label class="text-sm font-semibold block mb-2">התחלה</label><input type="time" id="ev-start" class="input-field"/></div>
+        <div><label class="text-sm font-semibold block mb-2">סיום</label><input type="time" id="ev-end" class="input-field"/></div>
+      </div>
+    </div>
+    <div id="conflict-box" class="p-4 mb-5 border-2 border-app-error bg-red-50 rounded-xl hidden">
+      <div class="flex items-start gap-3">
+        <div class="text-2xl">⚠️</div>
+        <div class="flex-1">
+          <p class="font-bold text-app-error">זוהתה התנגשות!</p>
+          <p class="text-sm mt-1" id="conflict-text"></p>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1" onclick="App.saveEvent()">💾 שמור</button>
+      <button class="btn-outline flex-1" onclick="App.closeAddModal()">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<!-- PERSONA MODAL -->
+<div id="personaModal" class="modal-overlay">
+  <div class="modal">
+    <div class="flex justify-between items-center mb-5">
+      <h3 class="font-bold text-2xl">👥 בחר פרסונה</h3>
+      <button class="text-app-muted text-2xl" onclick="App.closePersonaModal()">×</button>
+    </div>
+    <p class="text-sm text-app-muted mb-5">החלפת פרסונה תטען נתוני דוגמה שונים — מעולה לבדיקה איך האפליקציה מתנהגת לסטודנטים שונים.</p>
+    <div class="space-y-3" id="persona-list"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+//==================== STATE MANAGEMENT ====================
+const STORAGE_KEY = 'onboard_data_v3';
+
+const PERSONAS = {
+  shahar: {
+    user: { name: 'שחר פליישמן', role: 'נהג אמבולנס', institution: 'האונ׳ העברית', workplace: 'מד״א ירושלים', hourlyRate: 55 },
+    events: [
+      { id: 1, type:'shift', title:'משמרת בוקר - מד״א', location:'קרית יובל', date: todayISO(0), start:'08:00', end:'16:00' },
+      { id: 2, type:'shift', title:'משמרת ערב - מד״א', location:'מוקד 101', date: todayISO(1), start:'16:00', end:'24:00' },
+      { id: 3, type:'study', title:'חזרה למבחן DB', location:'ספרייה', date: todayISO(0), start:'19:00', end:'21:30' },
+      { id: 4, type:'exam', title:'מבחן: ניהול בסיסי נתונים', location:'בניין מקסיקו 202', date: todayISO(3), start:'09:00', end:'11:30' },
+      { id: 5, type:'shift', title:'משמרת לילה', location:'מוקד 101', date: todayISO(-1), start:'23:00', end:'07:00', completed:true },
+      { id: 6, type:'study', title:'מטלת פייתון', location:'בית', date: todayISO(1), start:'14:00', end:'17:00' },
+      { id: 7, type:'shift', title:'משמרת בוקר', location:'קרית יובל', date: todayISO(-3), start:'08:00', end:'16:00', completed:true },
+      { id: 8, type:'exam', title:'בוחן ביניים סטטיסטיקה', location:'אולם 5', date: todayISO(7), start:'10:00', end:'12:00' },
+    ],
+    courses: [
+      { id:1, name:'ניהול בסיסי נתונים', lecturer:'ד״ר אבי כהן', credits:4, examDate: todayISO(3), assignmentsDone:3, assignmentsTotal:5, icon:'💾' },
+      { id:2, name:'סטטיסטיקה', lecturer:'פרופ׳ רחל לוי', credits:3, examDate: todayISO(12), assignmentsDone:4, assignmentsTotal:4, icon:'📊' },
+      { id:3, name:'דיני חוזים', lecturer:'ד״ר ש. גולדברג', credits:4, examDate: todayISO(22), assignmentsDone:1, assignmentsTotal:3, icon:'⚖️' },
+      { id:4, name:'תכנות בפייתון', lecturer:'ד״ר נ. שטרן', credits:3, examDate: todayISO(40), assignmentsDone:5, assignmentsTotal:8, icon:'🐍' },
+    ],
+  },
+  neta: {
+    user: { name:'נטע כהן', role:'עוזרת משפטית', institution:'אונ׳ ת״א', workplace:'משרד עו״ד הר־טוב', hourlyRate:65 },
+    events: [
+      { id:101, type:'shift', title:'עבודה במשרד', location:'תל אביב', date: todayISO(0), start:'09:00', end:'14:00' },
+      { id:102, type:'study', title:'הכנה למבחן', location:'בית', date: todayISO(0), start:'19:00', end:'22:00' },
+      { id:103, type:'exam', title:'מבחן: דיני עונשין', location:'בנין הפקולטה', date: todayISO(5), start:'09:00', end:'12:00' },
+      { id:104, type:'shift', title:'עבודה במשרד', location:'תל אביב', date: todayISO(2), start:'09:00', end:'14:00' },
+      { id:105, type:'shift', title:'עבודה במשרד', location:'תל אביב', date: todayISO(-1), start:'09:00', end:'14:00', completed:true },
+    ],
+    courses: [
+      { id:201, name:'דיני עונשין', lecturer:'פרופ׳ ברק', credits:4, examDate: todayISO(5), assignmentsDone:2, assignmentsTotal:3, icon:'⚖️' },
+      { id:202, name:'דיני נזיקין', lecturer:'ד״ר רונן', credits:3, examDate: todayISO(20), assignmentsDone:1, assignmentsTotal:4, icon:'📜' },
+    ],
+  },
+  ido: {
+    user: { name:'עידו אבני', role:'מתנדב מד״א', institution:'אונ׳ ת״א - סיעוד', workplace:'מד״א דן', hourlyRate:50 },
+    events: [
+      { id:301, type:'shift', title:'משמרת לילה', location:'מוקד דן', date: todayISO(0), start:'23:00', end:'07:00' },
+      { id:302, type:'shift', title:'משמרת לילה', location:'מוקד דן', date: todayISO(2), start:'23:00', end:'07:00' },
+      { id:303, type:'shift', title:'משמרת ערב', location:'מוקד דן', date: todayISO(4), start:'16:00', end:'24:00' },
+      { id:304, type:'exam', title:'מבחן: אנטומיה', location:'הפקולטה לרפואה', date: todayISO(6), start:'09:00', end:'12:00' },
+      { id:305, type:'study', title:'תרגול אנטומיה', location:'ספרייה', date: todayISO(1), start:'10:00', end:'13:00' },
+      { id:306, type:'study', title:'הכנה לקליניקה', location:'בית', date: todayISO(3), start:'15:00', end:'17:00' },
+    ],
+    courses: [
+      { id:401, name:'אנטומיה', lecturer:'פרופ׳ כספי', credits:5, examDate: todayISO(6), assignmentsDone:8, assignmentsTotal:10, icon:'🫀' },
+      { id:402, name:'פרמקולוגיה', lecturer:'ד״ר אסף', credits:4, examDate: todayISO(18), assignmentsDone:3, assignmentsTotal:6, icon:'💊' },
+      { id:403, name:'קליניקה I', lecturer:'ד״ר נועה', credits:3, examDate: todayISO(30), assignmentsDone:5, assignmentsTotal:8, icon:'🏥' },
+    ],
+  },
+};
+
+function todayISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().split('T')[0];
+}
+
+const DEFAULT_DATA = {
+  persona: 'shahar',
+  ...JSON.parse(JSON.stringify(PERSONAS.shahar)),
+  settings: { blockNightBeforeExam:true, minRest:true, conflictAlert:true, googleSync:false, studyMode:false, aiSuggest:true },
+  goals: { studyHours:18, workHours:32, sleepHours:8, restDays:1 },
+  calendarMonth: new Date().toISOString().slice(0,7),
+};
+
+const Store = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      return Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), JSON.parse(raw));
+    } catch { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+  },
+  save(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); },
+  reset() { localStorage.removeItem(STORAGE_KEY); }
+};
+
+//==================== APP ====================
+const SETTING_LABELS = {
+  blockNightBeforeExam: { title:'🚫 חסום משמרת לילה לפני מבחן', desc:'המערכת תזהיר ב־24 שעות לפני בחינה' },
+  minRest:              { title:'😴 מינימום 8 שעות מנוחה',         desc:'בין סיום משמרת לתחילת לימוד' },
+  conflictAlert:        { title:'⚠️ התראת התנגשויות בזמן אמת',     desc:'קבל הודעה לפני אישור משמרת בעייתית' },
+  googleSync:           { title:'📅 סנכרון Google Calendar',       desc:'סנכרון דו־כיווני אוטומטי' },
+  studyMode:            { title:'🔕 מצב לימוד (DND)',               desc:'השתק התראות בזמן חלון לימוד פעיל' },
+  aiSuggest:            { title:'🤖 הצעות AI אוטומטיות',           desc:'המערכת תציע חלונות לימוד אופטימליים' },
+};
+
+const GOAL_LABELS = {
+  studyHours: { title:'שעות לימוד שבועיות', icon:'📚', color:'#2D5AFE' },
+  workHours:  { title:'שעות עבודה שבועיות', icon:'🚑', color:'#10AC84' },
+  sleepHours: { title:'שעות שינה ביום',     icon:'😴', color:'#FF9F43' },
+  restDays:   { title:'ימי מנוחה בשבוע',    icon:'🌴', color:'#94A3B8' },
+};
+
+const App = {
+  data: Store.load(),
+  currentScreen: 'dashboard',
+  currentEventType: 'shift',
+  editingEventId: null,
+
+  save() { Store.save(this.data); this.renderAll(); },
+
+  navigate(screen) {
+    this.currentScreen = screen;
+    document.querySelectorAll('section[id^="screen-"]').forEach(s => {
+      s.classList.add('hidden-screen'); s.classList.remove('visible-screen');
+    });
+    document.getElementById('screen-' + screen).classList.remove('hidden-screen');
+    document.getElementById('screen-' + screen).classList.add('visible-screen');
+    document.querySelectorAll('.sidebar-link').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.sidebar-link[data-screen="${screen}"]`)?.classList.add('active');
+    const titles = {
+      dashboard:['דף הבית','תמונת מצב חי • הנתונים נשמרים אוטומטית'],
+      calendar:['יומן','תצוגה חודשית של משמרות, לימודים ומבחנים'],
+      shifts:['משמרות','היסטוריה ופירוט שעות עבודה'],
+      courses:['קורסים ומבחנים','קורסים פעילים בסמסטר'],
+      analytics:['תובנות AI','ניתוח חכם של הביצועים שלך'],
+      settings:['אילוצים והגדרות','הגדר את הכללים שאיתם המערכת תעבוד'],
+    };
+    document.getElementById('page-title').textContent = titles[screen][0];
+    document.getElementById('page-sub').textContent = titles[screen][1];
+    window.scrollTo({top:0, behavior:'smooth'});
+    this.renderAll();
+  },
+
+  showToast(msg, type='') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.classList.remove('show'), 2400);
+  },
+
+  //==================== STATS ====================
+  computeStats() {
+    const events = this.data.events;
+    const now = new Date();
+    const weekStart = new Date(now); weekStart.setDate(now.getDate() - 7);
+    const weekEvents = events.filter(e => new Date(e.date) >= weekStart && new Date(e.date) <= now);
+    const allFutureWeek = events.filter(e => {
+      const d = new Date(e.date);
+      const wEnd = new Date(now); wEnd.setDate(now.getDate() + 7);
+      return d >= weekStart && d <= wEnd;
+    });
+
+    const hoursOf = e => {
+      const [sH,sM] = e.start.split(':').map(Number);
+      const [eH,eM] = e.end.split(':').map(Number);
+      let diff = (eH*60+eM) - (sH*60+sM);
+      if (diff < 0) diff += 24*60;
+      return diff/60;
+    };
+
+    const workHours = allFutureWeek.filter(e=>e.type==='shift').reduce((s,e)=>s+hoursOf(e),0);
+    const studyHours = allFutureWeek.filter(e=>e.type==='study').reduce((s,e)=>s+hoursOf(e),0);
+    const examsCount = allFutureWeek.filter(e=>e.type==='exam').length;
+    const salary = Math.round(workHours * (this.data.user.hourlyRate || 50));
+
+    // stress: 30% from work, 25% from upcoming exams, 25% from study deficit, 20% from night shifts
+    const goal = this.data.goals;
+    const workLoad = Math.min(workHours / goal.workHours, 1.5);
+    const studyDeficit = Math.max(0, 1 - studyHours / goal.studyHours);
+    const examPressure = Math.min(examsCount * 0.3, 1);
+    const nightShifts = allFutureWeek.filter(e => e.type==='shift' && (parseInt(e.start) >= 22 || parseInt(e.end) <= 7)).length;
+    const stress = Math.min(100, Math.round(workLoad*25 + studyDeficit*25 + examPressure*30 + nightShifts*15));
+
+    const balance = Math.max(0, Math.min(100, Math.round(100 - stress*0.7 - studyDeficit*30)));
+
+    return { workHours, studyHours, examsCount, salary, stress, balance, weekEvents: allFutureWeek, totalEvents: events.length };
+  },
+
+  //==================== RENDER ====================
+  renderAll() {
+    this.renderUserCard();
+    this.renderDashboard();
+    this.renderCalendar();
+    this.renderShifts();
+    this.renderCourses();
+    this.renderAnalytics();
+    this.renderSettings();
+  },
+
+  renderUserCard() {
+    const u = this.data.user;
+    const initial = (u.name||'?').slice(0,1);
+    document.getElementById('user-avatar').textContent = initial;
+    document.getElementById('user-name').textContent = u.name;
+    document.getElementById('user-role').textContent = `${u.role} / ${u.workplace || ''}`;
+  },
+
+  renderDashboard() {
+    const s = this.computeStats();
+    document.getElementById('kpi-work-hours').innerHTML = `${Math.round(s.workHours)}<span class="text-base text-app-muted font-normal">h</span>`;
+    document.getElementById('kpi-study-hours').innerHTML = `${Math.round(s.studyHours)}<span class="text-base text-app-muted font-normal">h</span>`;
+    document.getElementById('kpi-salary').textContent = '₪' + s.salary.toLocaleString('he-IL');
+    document.getElementById('kpi-balance').innerHTML = `${s.balance}<span class="text-base text-app-muted font-normal">/100</span>`;
+    document.getElementById('kpi-work-trend').textContent = s.workHours > this.data.goals.workHours ? '⚠ מעל היעד' : `יעד: ${this.data.goals.workHours}ש׳`;
+    document.getElementById('kpi-study-trend').textContent = s.studyHours < this.data.goals.studyHours ? `↓ ${this.data.goals.studyHours - Math.round(s.studyHours)}ש׳ מהיעד` : '↑ עומד ביעד';
+    document.getElementById('kpi-salary-info').textContent = `${s.weekEvents.filter(e=>e.type==='shift').length} משמרות מתוכננות`;
+    document.getElementById('kpi-balance-label').textContent = s.balance >= 75 ? 'מצוין' : s.balance >= 50 ? 'בינוני' : 'נמוך - שים לב!';
+
+    // Stress
+    const stress = s.stress;
+    const color = stress > 70 ? '#EE5253' : stress > 45 ? '#FF9F43' : '#10AC84';
+    document.getElementById('stress-ring').style.background = `conic-gradient(${color} 0% ${stress}%, #F1F5F9 ${stress}% 100%)`;
+    document.getElementById('stress-pct').textContent = stress + '%';
+    document.getElementById('stress-pct').style.color = color;
+    const stressChip = document.getElementById('stress-chip');
+    stressChip.className = 'chip ' + (stress > 70 ? 'chip-red' : stress > 45 ? 'chip-orange' : 'chip-green');
+    stressChip.textContent = stress > 70 ? '⚠ גבוה' : stress > 45 ? 'בינוני' : 'תקין';
+
+    document.getElementById('stress-list').innerHTML = `
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-app-error"></span><span>${s.examsCount} מבחנים מתקרבים</span></div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-accent"></span><span>${s.weekEvents.filter(e=>e.type==='shift').length} משמרות השבוע</span></div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-app-success"></span><span>${Math.round(s.studyHours)}ש׳ לימוד מתוכננות</span></div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-primary"></span><span>סה״כ ${s.totalEvents} אירועים במערכת</span></div>
+    `;
+
+    const tipBox = document.getElementById('stress-tip');
+    const tipText = document.getElementById('stress-tip-text');
+    if (stress > 70) {
+      tipBox.className = 'mt-4 p-3.5 bg-red-50 rounded-xl border border-red-100 text-sm flex gap-2';
+      tipText.innerHTML = '<b class="text-app-error">המלצת AI:</b> העומס גבוה — שקול להוריד משמרת אחת השבוע.';
+    } else if (stress > 45) {
+      tipBox.className = 'mt-4 p-3.5 bg-orange-50 rounded-xl border border-orange-100 text-sm flex gap-2';
+      tipText.innerHTML = '<b class="text-accent">המלצת AI:</b> עומס בינוני — שמור על שעות שינה רגילות.';
+    } else {
+      tipBox.className = 'mt-4 p-3.5 bg-green-50 rounded-xl border border-green-100 text-sm flex gap-2';
+      tipText.innerHTML = '<b class="text-app-success">המלצת AI:</b> כל הכבוד! הלוז שלך מאוזן יפה.';
+    }
+
+    // AI insights
+    const insights = this.generateInsights();
+    document.getElementById('ai-insights').innerHTML = insights.map(i => `
+      <div class="card-flat p-4">
+        <div class="text-2xl mb-2">${i.icon}</div>
+        <p class="font-bold text-sm">${i.title}</p>
+        <p class="text-xs text-app-muted mt-1">${i.text}</p>
+      </div>
+    `).join('');
+
+    // Upcoming events
+    const upcoming = this.data.events
+      .filter(e => new Date(e.date+'T'+e.start) >= new Date(Date.now() - 60*60*1000))
+      .sort((a,b) => new Date(a.date+'T'+a.start) - new Date(b.date+'T'+b.start))
+      .slice(0, 5);
+
+    document.getElementById('upcoming-events').innerHTML = upcoming.length === 0 ?
+      `<div class="text-center py-8 text-app-muted">
+        <div class="text-4xl mb-2">📅</div>
+        <p>אין אירועים קרובים</p>
+        <button class="btn-primary mt-3 text-sm" onclick="App.openAddModal()">+ הוסף אירוע ראשון</button>
+      </div>` :
+      upcoming.map(e => this.renderEventRow(e)).join('');
+
+    // Goals
+    document.getElementById('goals-progress').innerHTML = `
+      ${this.renderGoalBar('שעות לימוד', s.studyHours, this.data.goals.studyHours, '📚', 'bg-primary')}
+      ${this.renderGoalBar('שעות עבודה', s.workHours, this.data.goals.workHours, '🚑', 'bg-app-success')}
+      ${this.renderGoalBar('ימי מנוחה', 1, this.data.goals.restDays, '🌴', 'bg-accent')}
+    `;
+
+    // Hours bars (by day of week)
+    const dayHours = [0,0,0,0,0,0,0];
+    s.weekEvents.filter(e=>e.type==='shift').forEach(e => {
+      const d = new Date(e.date).getDay();
+      const [sH,sM] = e.start.split(':').map(Number);
+      const [eH,eM] = e.end.split(':').map(Number);
+      let h = (eH*60+eM - sH*60-sM)/60;
+      if (h<0) h += 24;
+      dayHours[d] += h;
+    });
+    const max = Math.max(...dayHours, 1);
+    const dayNames = ['א','ב','ג','ד','ה','ו','ש'];
+    document.getElementById('hours-bars').innerHTML = dayHours.map((h,i) => {
+      const pct = (h/max)*100;
+      const isMax = h === max && h > 0;
+      return `<div class="flex flex-col items-center gap-2 flex-1">
+        <div class="${isMax ? 'bar bar-active' : 'bar'} w-full" style="height:${pct}%" title="${h.toFixed(1)} שעות"></div>
+        <span class="text-xs ${isMax ? 'font-bold text-primary' : ''}">${dayNames[i]}</span>
+      </div>`;
+    }).join('');
+    document.getElementById('hours-summary').textContent = `סך הכל: ${Math.round(s.workHours)} שעות • צפי שכר: ₪${s.salary.toLocaleString('he-IL')}`;
+
+    // Events breakdown
+    const types = { shift:0, study:0, exam:0 };
+    this.data.events.forEach(e => types[e.type]++);
+    const total = types.shift + types.study + types.exam || 1;
+    document.getElementById('events-breakdown').innerHTML = `
+      <div class="space-y-3">
+        ${this.renderBreakdownRow('🚑 משמרות', types.shift, total, '#2D5AFE')}
+        ${this.renderBreakdownRow('📚 שעות לימוד', types.study, total, '#10AC84')}
+        ${this.renderBreakdownRow('📝 מבחנים/מטלות', types.exam, total, '#FF9F43')}
+      </div>
+      <div class="mt-5 pt-4 border-t flex justify-between text-sm">
+        <span class="text-app-muted">סך אירועים</span><b class="text-primary">${total}</b>
+      </div>
+    `;
+  },
+
+  renderEventRow(e) {
+    const config = {
+      shift: { color:'primary', bg:'primary-light/30', emoji:'🚑', chipClass:'chip-blue' },
+      study: { color:'app-success', bg:'green-50', emoji:'📚', chipClass:'chip-green' },
+      exam:  { color:'accent', bg:'orange-50', emoji:'📝', chipClass:'chip-orange' },
+    }[e.type];
+    const dateLabel = this.formatDate(e.date);
+    const hours = this.eventHours(e);
+    return `
+      <div class="flex items-center gap-4 p-4 border-r-4 border-r-${config.color} bg-${config.bg} rounded-xl group">
+        <div class="w-12 h-12 rounded-xl bg-${config.color}/15 flex items-center justify-center text-2xl flex-shrink-0">${config.emoji}</div>
+        <div class="flex-1">
+          <p class="font-bold">${e.title}</p>
+          <p class="text-sm text-app-muted">${dateLabel} • ${e.start} - ${e.end}${e.location ? ' • ' + e.location : ''}</p>
+        </div>
+        <span class="chip ${config.chipClass}">${hours}ש׳</span>
+        <button class="opacity-0 group-hover:opacity-100 transition text-app-error text-sm" onclick="App.deleteEvent(${e.id})" title="מחק">✕</button>
+      </div>
+    `;
+  },
+
+  renderGoalBar(label, current, goal, icon, color) {
+    const pct = Math.min(100, (current/goal)*100);
+    return `
+      <div>
+        <div class="flex justify-between text-sm mb-1.5">
+          <span class="font-semibold">${icon} ${label}</span>
+          <span><b>${typeof current === 'number' ? current.toFixed(0) : current}</b> / ${goal}${typeof goal === 'number' && goal > 4 ? 'ש׳' : ''}</span>
+        </div>
+        <div class="h-2.5 bg-secondary rounded-full overflow-hidden">
+          <div class="h-full ${color} rounded-full transition-all" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderBreakdownRow(label, count, total, color) {
+    const pct = (count/total)*100;
+    return `
+      <div>
+        <div class="flex justify-between text-sm mb-1.5"><span>${label}</span><b>${count}</b></div>
+        <div class="h-2 bg-secondary rounded-full overflow-hidden">
+          <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${color}"></div>
+        </div>
+      </div>
+    `;
+  },
+
+  generateInsights() {
+    const s = this.computeStats();
+    const out = [];
+    const nightShifts = this.data.events.filter(e => e.type==='shift' && parseInt(e.start) >= 22);
+    if (nightShifts.length > 1) {
+      out.push({ icon:'🌙', title:'הרבה משמרות לילה', text:`יש לך ${nightShifts.length} משמרות לילה — שמור על שעות שינה.` });
+    }
+    if (s.studyHours < this.data.goals.studyHours * 0.5) {
+      out.push({ icon:'📉', title:'מעט שעות לימוד', text:`רק ${Math.round(s.studyHours)}ש׳ מתוכננות — מומלץ להוסיף חלון נוסף.` });
+    }
+    if (s.examsCount > 0) {
+      out.push({ icon:'📝', title:'מבחנים מתקרבים', text:`${s.examsCount} מבחנים בשבוע הקרוב — תכנן בהתאם.` });
+    }
+    out.push({ icon:'⚡', title:'חלון אנרגיה', text:'14:00–17:00 הוא חלון הריכוז המוביל לפי הנתונים.' });
+    return out.slice(0,3);
+  },
+
+  eventHours(e) {
+    const [sH,sM] = e.start.split(':').map(Number);
+    const [eH,eM] = e.end.split(':').map(Number);
+    let h = (eH*60+eM - sH*60-sM)/60;
+    if (h<0) h += 24;
+    return Math.round(h);
+  },
+
+  formatDate(iso) {
+    const d = new Date(iso);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+    const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+    if (d.toDateString() === today.toDateString()) return 'היום';
+    if (d.toDateString() === tomorrow.toDateString()) return 'מחר';
+    if (d.toDateString() === yesterday.toDateString()) return 'אתמול';
+    return d.toLocaleDateString('he-IL', { day:'numeric', month:'short', weekday:'short' });
+  },
+
+  //==================== CALENDAR ====================
+  renderCalendar() {
+    const [y, m] = this.data.calendarMonth.split('-').map(Number);
+    const monthDate = new Date(y, m-1, 1);
+    const monthName = monthDate.toLocaleDateString('he-IL', { month:'long', year:'numeric' });
+    document.getElementById('cal-month').textContent = monthName;
+
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const firstDay = monthDate.getDay();
+    const today = new Date();
+    const todayKey = todayISO(0);
+
+    let html = '';
+    for (let i=0; i<firstDay; i++) html += `<div class="day-cell muted"></div>`;
+    for (let d=1; d<=daysInMonth; d++) {
+      const dateKey = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dayEvents = this.data.events.filter(e => e.date === dateKey);
+      const isToday = dateKey === todayKey;
+      const tagClasses = { shift:'bg-blue-100 text-blue-700', study:'bg-green-100 text-green-700', exam:'bg-orange-100 text-orange-700' };
+      const tags = dayEvents.slice(0,3).map(e => `<div class="event-tag ${tagClasses[e.type]}">${e.start} ${e.title.slice(0,15)}</div>`).join('');
+      const more = dayEvents.length > 3 ? `<div class="event-tag bg-slate-100 text-slate-600">+${dayEvents.length - 3}</div>` : '';
+      html += `<div class="day-cell ${isToday?'today':''}" onclick="App.viewDay('${dateKey}')"><span class="day-num">${d}</span>${tags}${more}</div>`;
+    }
+    document.getElementById('cal-grid').innerHTML = html;
+
+    this.viewDay(this.selectedDay || todayKey);
+
+    // Month stats
+    const monthEvents = this.data.events.filter(e => e.date.startsWith(`${y}-${String(m).padStart(2,'0')}`));
+    const monthShifts = monthEvents.filter(e=>e.type==='shift');
+    const monthStudy = monthEvents.filter(e=>e.type==='study');
+    const monthExams = monthEvents.filter(e=>e.type==='exam');
+    const totalWork = monthShifts.reduce((s,e)=>s+this.eventHours(e),0);
+    const totalStudy = monthStudy.reduce((s,e)=>s+this.eventHours(e),0);
+    const salary = totalWork * (this.data.user.hourlyRate || 50);
+
+    document.getElementById('month-stats').innerHTML = `
+      <div class="flex justify-between"><span>סך משמרות</span><b>${monthShifts.length}</b></div>
+      <div class="flex justify-between"><span>סך שעות עבודה</span><b>${totalWork.toFixed(0)}ש׳</b></div>
+      <div class="flex justify-between"><span>סך שעות לימוד</span><b>${totalStudy.toFixed(0)}ש׳</b></div>
+      <div class="flex justify-between"><span>מבחנים החודש</span><b>${monthExams.length}</b></div>
+      <div class="flex justify-between text-app-success"><span>צפי שכר</span><b>₪${salary.toLocaleString('he-IL')}</b></div>
+    `;
+  },
+
+  viewDay(dateKey) {
+    this.selectedDay = dateKey;
+    const events = this.data.events.filter(e => e.date === dateKey).sort((a,b) => a.start.localeCompare(b.start));
+    const dateLabel = this.formatDate(dateKey);
+    document.getElementById('day-detail-title').textContent = `פירוט • ${new Date(dateKey).toLocaleDateString('he-IL')} (${dateLabel})`;
+    if (events.length === 0) {
+      document.getElementById('day-detail-list').innerHTML = `
+        <div class="text-center py-12 text-app-muted">
+          <div class="text-5xl mb-3">📭</div>
+          <p>אין אירועים בתאריך זה</p>
+          <button class="btn-primary text-sm mt-4" onclick="App.openAddModal(null,'${dateKey}')">+ הוסף אירוע</button>
+        </div>`;
+    } else {
+      document.getElementById('day-detail-list').innerHTML = events.map(e => this.renderEventRow(e)).join('');
+    }
+  },
+
+  changeMonth(delta) {
+    const [y,m] = this.data.calendarMonth.split('-').map(Number);
+    const d = new Date(y, m-1+delta, 1);
+    this.data.calendarMonth = d.toISOString().slice(0,7);
+    this.save();
+  },
+  goToday() { this.data.calendarMonth = new Date().toISOString().slice(0,7); this.selectedDay = todayISO(0); this.save(); },
+
+  //==================== SHIFTS ====================
+  renderShifts() {
+    const shifts = this.data.events.filter(e => e.type === 'shift').sort((a,b)=>b.date.localeCompare(a.date));
+    const totalHours = shifts.reduce((s,e)=>s+this.eventHours(e),0);
+    const totalSalary = totalHours * (this.data.user.hourlyRate || 50);
+    const nightCount = shifts.filter(e => parseInt(e.start) >= 22).length;
+    const completed = shifts.filter(e => e.completed).length;
+
+    document.getElementById('shifts-kpis').innerHTML = `
+      <div class="card p-5"><p class="text-sm text-app-muted">סך משמרות</p><p class="text-3xl font-bold">${shifts.length}</p><p class="text-xs text-app-muted">${completed} הושלמו</p></div>
+      <div class="card p-5"><p class="text-sm text-app-muted">סך שעות</p><p class="text-3xl font-bold">${totalHours.toFixed(0)}<span class="text-base text-app-muted">h</span></p></div>
+      <div class="card p-5"><p class="text-sm text-app-muted">צפי שכר כולל</p><p class="text-3xl font-bold text-app-success">₪${totalSalary.toLocaleString('he-IL')}</p></div>
+      <div class="card p-5"><p class="text-sm text-app-muted">משמרות לילה</p><p class="text-3xl font-bold text-accent">${nightCount}</p></div>
+    `;
+
+    document.getElementById('shifts-tbody').innerHTML = shifts.length === 0 ?
+      `<tr><td colspan="7" class="text-center py-12 text-app-muted">
+        <div class="text-4xl mb-2">🚑</div>
+        <p>אין משמרות עדיין</p>
+        <button class="btn-primary text-sm mt-3" onclick="App.openAddModal('shift')">הוסף משמרת ראשונה</button>
+      </td></tr>` :
+      shifts.map(e => {
+        const h = this.eventHours(e);
+        const pay = h * (this.data.user.hourlyRate || 50);
+        const isNight = parseInt(e.start) >= 22;
+        const status = e.completed ? 'הושלם' : (new Date(e.date) >= new Date(todayISO(0)) ? 'מתוכנן' : 'הושלם');
+        const statusClass = status === 'מתוכנן' ? 'chip-blue' : 'chip-green';
+        return `<tr class="border-b hover:bg-secondary/50">
+          <td class="py-3.5 font-semibold">${this.formatDate(e.date)}</td>
+          <td><span class="chip ${isNight?'chip-orange':'chip-blue'}">${isNight?'לילה':'יום'}</span></td>
+          <td>${e.start} - ${e.end} (${h}ש׳)</td>
+          <td>${e.location || '—'}</td>
+          <td class="font-bold">₪${pay.toLocaleString('he-IL')}</td>
+          <td><span class="chip ${statusClass}">${status}</span></td>
+          <td><button class="text-app-error text-sm" onclick="App.deleteEvent(${e.id})">🗑</button></td>
+        </tr>`;
+      }).join('');
+  },
+
+  //==================== COURSES ====================
+  renderCourses() {
+    const courses = this.data.courses || [];
+    const cards = courses.map(c => {
+      const daysLeft = Math.ceil((new Date(c.examDate) - new Date()) / (1000*60*60*24));
+      const examLabel = daysLeft < 0 ? 'הסתיים' : daysLeft === 0 ? 'היום!' : `בעוד ${daysLeft} ימים`;
+      const examColor = daysLeft <= 5 ? 'text-app-error' : daysLeft <= 10 ? 'text-accent' : '';
+      const progress = (c.assignmentsDone / c.assignmentsTotal) * 100;
+      const progressColor = progress >= 100 ? 'bg-app-success' : progress >= 60 ? 'bg-primary' : 'bg-accent';
+      return `<div class="card p-6">
+        <div class="flex items-center justify-between mb-3">
+          <span class="chip chip-blue">סמסטר א׳</span><span class="text-2xl">${c.icon}</span>
+        </div>
+        <h3 class="font-bold text-lg">${c.name}</h3>
+        <p class="text-xs text-app-muted mb-4">${c.lecturer} • ${c.credits} נ״ז</p>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between"><span>מבחן סופי</span><b class="${examColor}">${examLabel}</b></div>
+          <div class="flex justify-between"><span>מטלות</span><b>${c.assignmentsDone}/${c.assignmentsTotal}${progress >= 100 ? ' ✓' : ''}</b></div>
+        </div>
+        <div class="h-2 bg-secondary rounded-full mt-4 overflow-hidden">
+          <div class="${progressColor} h-full transition-all" style="width:${progress}%"></div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button class="btn-outline text-sm flex-1" onclick="App.completeAssignment(${c.id})">✓ סמן מטלה</button>
+          <button class="btn-ghost text-sm" onclick="App.removeCourse(${c.id})">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('courses-grid').innerHTML = cards + `
+      <div class="card p-6 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary" onclick="App.addCoursePrompt()">
+        <div class="text-5xl mb-3">📤</div>
+        <p class="font-bold mb-2">הוסף קורס חדש</p>
+        <p class="text-xs text-app-muted mb-4">המערכת תייצר עבורך התראות אוטומטית</p>
+        <button class="btn-primary text-sm">+ הוסף קורס</button>
+      </div>`;
+  },
+
+  addCoursePrompt() {
+    const name = prompt('שם הקורס:'); if (!name) return;
+    const lecturer = prompt('שם המרצה:') || 'לא הוגדר';
+    const credits = parseInt(prompt('נקודות זיכוי:', '3')) || 3;
+    const examDate = prompt('תאריך מבחן (YYYY-MM-DD):', todayISO(30)) || todayISO(30);
+    const total = parseInt(prompt('סה״כ מטלות בקורס:', '5')) || 5;
+    const c = { id:Date.now(), name, lecturer, credits, examDate, assignmentsDone:0, assignmentsTotal:total, icon:'📖' };
+    this.data.courses.push(c);
+    this.save();
+    this.showToast('הקורס נוסף ✓', 'success');
+  },
+
+  completeAssignment(id) {
+    const c = this.data.courses.find(c=>c.id===id);
+    if (c && c.assignmentsDone < c.assignmentsTotal) {
+      c.assignmentsDone++;
+      this.save();
+      this.showToast(`מטלה הושלמה! ${c.assignmentsDone}/${c.assignmentsTotal}`, 'success');
+    }
+  },
+
+  removeCourse(id) {
+    if (!confirm('להסיר את הקורס?')) return;
+    this.data.courses = this.data.courses.filter(c=>c.id!==id);
+    this.save();
+    this.showToast('הקורס הוסר', 'error');
+  },
+
+  //==================== ANALYTICS ====================
+  renderAnalytics() {
+    const s = this.computeStats();
+    document.getElementById('ana-balance').innerHTML = `${s.balance}<span class="text-xl text-app-muted">/100</span>`;
+    document.getElementById('ana-balance-bar').style.width = s.balance + '%';
+    document.getElementById('ana-events').textContent = this.data.events.length;
+    document.getElementById('ana-events-info').textContent = `מתוכם ${s.weekEvents.length} השבוע`;
+    document.getElementById('ana-work').innerHTML = `${Math.round(s.workHours)}<span class="text-xl text-app-muted">ש׳</span>`;
+    document.getElementById('ana-work-info').textContent = `שכר צפוי: ₪${s.salary.toLocaleString('he-IL')}`;
+
+    // Pie chart
+    const types = { shift:0, study:0, exam:0 };
+    this.data.events.forEach(e => { types[e.type] = (types[e.type]||0) + this.eventHours(e); });
+    const total = types.shift + types.study + types.exam || 1;
+    let cumulative = 0;
+    const slices = [
+      { label:'שעות עבודה', value:types.shift, color:'#2D5AFE' },
+      { label:'שעות לימוד', value:types.study, color:'#10AC84' },
+      { label:'מבחנים', value:types.exam, color:'#FF9F43' },
+    ];
+    let pieHtml = '<circle cx="100" cy="100" r="80" fill="#F1F5F9"/>';
+    slices.forEach(sl => {
+      if (sl.value === 0) return;
+      const start = cumulative;
+      const end = cumulative + (sl.value/total) * 360;
+      cumulative = end;
+      const startAngle = (start - 90) * Math.PI/180;
+      const endAngle = (end - 90) * Math.PI/180;
+      const x1 = 100 + 80*Math.cos(startAngle);
+      const y1 = 100 + 80*Math.sin(startAngle);
+      const x2 = 100 + 80*Math.cos(endAngle);
+      const y2 = 100 + 80*Math.sin(endAngle);
+      const largeArc = end-start > 180 ? 1 : 0;
+      pieHtml += `<path d="M 100,100 L ${x1},${y1} A 80,80 0 ${largeArc} 1 ${x2},${y2} Z" fill="${sl.color}"/>`;
+    });
+    pieHtml += '<circle cx="100" cy="100" r="50" fill="#fff"/>';
+    pieHtml += `<text x="100" y="98" text-anchor="middle" font-size="22" font-weight="bold" fill="#1A202C">${total.toFixed(0)}</text>`;
+    pieHtml += `<text x="100" y="115" text-anchor="middle" font-size="11" fill="#94A3B8">שעות סה״כ</text>`;
+    document.getElementById('ana-pie').innerHTML = pieHtml;
+
+    document.getElementById('ana-pie-info').textContent = `סך הכל ${total.toFixed(0)} שעות באירועים פעילים`;
+    document.getElementById('ana-pie-legend').innerHTML = slices.map(sl => `
+      <div class="flex items-center justify-between p-3 bg-secondary rounded-xl">
+        <div class="flex items-center gap-2"><span class="w-3 h-3 rounded" style="background:${sl.color}"></span><span class="font-semibold">${sl.label}</span></div>
+        <div class="text-right">
+          <p class="font-bold">${sl.value.toFixed(0)}ש׳</p>
+          <p class="text-xs text-app-muted">${total > 0 ? ((sl.value/total)*100).toFixed(0) : 0}%</p>
+        </div>
+      </div>
+    `).join('');
+
+    // Insights
+    document.getElementById('ana-insights').innerHTML = this.generateDeepInsights().map(i => `
+      <div class="flex gap-3 p-4 ${i.bg} rounded-xl">
+        <span class="text-2xl">${i.icon}</span>
+        <div>
+          <p class="font-semibold">${i.title}</p>
+          <p class="text-sm text-app-muted mt-1">${i.text}</p>
+        </div>
+      </div>`).join('');
+  },
+
+  generateDeepInsights() {
+    const out = [];
+    const s = this.computeStats();
+    const nightShifts = this.data.events.filter(e => e.type==='shift' && parseInt(e.start) >= 22);
+    const examsThisWeek = s.examsCount;
+    const upcomingExam = this.data.events.find(e => e.type==='exam' && new Date(e.date) >= new Date());
+
+    if (upcomingExam && nightShifts.some(ns => Math.abs(new Date(ns.date) - new Date(upcomingExam.date)) < 2*86400000)) {
+      out.push({ icon:'⚠️', bg:'bg-red-50', title:'משמרת לילה לפני מבחן',
+        text:`זוהתה משמרת לילה קרובה למבחן "${upcomingExam.title}" — מומלץ לבטל או להחליף.` });
+    }
+
+    if (s.studyHours < this.data.goals.studyHours * 0.7) {
+      out.push({ icon:'📉', bg:'bg-orange-50', title:'חוסר בשעות לימוד',
+        text:`למדת רק ${Math.round(s.studyHours)} מתוך ${this.data.goals.studyHours} שעות יעד — שקול להוסיף חלון.` });
+    } else if (s.studyHours >= this.data.goals.studyHours) {
+      out.push({ icon:'🎯', bg:'bg-green-50', title:'עומד ביעד הלימוד',
+        text:`כל הכבוד! עברת את יעד ${this.data.goals.studyHours} שעות שבועיות.` });
+    }
+
+    if (s.workHours > this.data.goals.workHours) {
+      out.push({ icon:'💪', bg:'bg-blue-50', title:'עבדת מעבר ליעד',
+        text:`${Math.round(s.workHours)} שעות עבודה — ₪${s.salary.toLocaleString('he-IL')} צפויים השבוע.` });
+    }
+
+    out.push({ icon:'⚡', bg:'bg-blue-50', title:'חלון אנרגיה מומלץ',
+      text:'בין 14:00–17:00 רוב הסטודנטים מציגים את הריכוז הגבוה ביותר.' });
+
+    return out.slice(0,4);
+  },
+
+  //==================== SETTINGS ====================
+  renderSettings() {
+    const u = this.data.user;
+    document.getElementById('prof-name').textContent = u.name;
+    document.getElementById('prof-role').textContent = u.role;
+    document.getElementById('prof-avatar').textContent = (u.name||'?').slice(0,1);
+    document.getElementById('profile-name-input').value = u.name || '';
+    document.getElementById('profile-role-input').value = u.role || '';
+    document.getElementById('profile-inst-input').value = u.institution || '';
+
+    document.getElementById('settings-list').innerHTML = Object.entries(this.data.settings).map(([key, val]) => `
+      <div class="flex items-center justify-between p-4 bg-secondary rounded-xl">
+        <div>
+          <p class="font-semibold">${SETTING_LABELS[key].title}</p>
+          <p class="text-xs text-app-muted mt-0.5">${SETTING_LABELS[key].desc}</p>
+        </div>
+        <div class="toggle ${val?'on':''}" onclick="App.toggleSetting('${key}')"></div>
+      </div>
+    `).join('');
+
+    document.getElementById('goals-inputs').innerHTML = Object.entries(this.data.goals).map(([key,val]) => `
+      <div>
+        <label class="text-sm font-semibold block mb-2">${GOAL_LABELS[key].icon} ${GOAL_LABELS[key].title}</label>
+        <input type="number" value="${val}" class="input-field" oninput="App.setGoal('${key}', this.value)"/>
+      </div>
+    `).join('');
+  },
+
+  toggleSetting(key) {
+    this.data.settings[key] = !this.data.settings[key];
+    this.save();
+    this.showToast(`${SETTING_LABELS[key].title} ${this.data.settings[key] ? 'הופעל ✓' : 'כובה'}`, 'success');
+  },
+  setGoal(key, val) {
+    this.data.goals[key] = parseInt(val) || 0;
+    Store.save(this.data);
+    clearTimeout(this._goalTimer);
+    this._goalTimer = setTimeout(() => { this.renderDashboard(); this.showToast('היעדים נשמרו ✓', 'success'); }, 600);
+  },
+
+  //==================== ADD/EDIT EVENTS ====================
+  openAddModal(type=null, dateOverride=null) {
+    this.editingEventId = null;
+    document.getElementById('modal-title').textContent = 'הוספת אירוע חדש';
+    this.currentEventType = type || 'shift';
+    this.updateEventTypeButtons();
+    document.getElementById('ev-title').value = '';
+    document.getElementById('ev-location').value = '';
+    document.getElementById('ev-date').value = dateOverride || todayISO(0);
+    document.getElementById('ev-start').value = '08:00';
+    document.getElementById('ev-end').value = '16:00';
+    document.getElementById('conflict-box').classList.add('hidden');
+    document.getElementById('addModal').classList.add('show');
+    setTimeout(() => document.getElementById('ev-title').focus(), 100);
+  },
+  closeAddModal() { document.getElementById('addModal').classList.remove('show'); },
+  updateEventTypeButtons() {
+    document.querySelectorAll('.event-type-btn').forEach(b => {
+      const t = b.dataset.type;
+      if (t === this.currentEventType) {
+        b.classList.add('bg-primary','text-white');
+        b.classList.remove('bg-secondary');
+      } else {
+        b.classList.remove('bg-primary','text-white');
+        b.classList.add('bg-secondary');
+      }
+    });
+  },
+
+  saveEvent() {
+    const title = document.getElementById('ev-title').value.trim();
+    const location = document.getElementById('ev-location').value.trim();
+    const date = document.getElementById('ev-date').value;
+    const start = document.getElementById('ev-start').value;
+    const end = document.getElementById('ev-end').value;
+    if (!title) { this.showToast('נדרש להזין כותרת', 'error'); return; }
+    if (!date || !start || !end) { this.showToast('נדרשים תאריך ושעות', 'error'); return; }
+
+    const ev = { id:Date.now(), type:this.currentEventType, title, location, date, start, end };
+
+    // Conflict detection
+    const conflict = this.detectConflict(ev);
+    if (conflict && !document.getElementById('conflict-box').classList.contains('hidden')) {
+      // Already shown — saving anyway
+    } else if (conflict) {
+      document.getElementById('conflict-text').innerHTML = conflict;
+      document.getElementById('conflict-box').classList.remove('hidden');
+      this.showToast('זוהתה התנגשות — לחץ שוב כדי לאשר', 'error');
+      return;
+    }
+
+    this.data.events.push(ev);
+    this.save();
+    this.closeAddModal();
+    this.showToast(`האירוע "${title}" נוסף ✓`, 'success');
+  },
+
+  detectConflict(ev) {
+    const evStart = new Date(`${ev.date}T${ev.start}`);
+    const evEnd = new Date(`${ev.date}T${ev.end}`);
+    if (evEnd < evStart) evEnd.setDate(evEnd.getDate()+1);
+
+    // Direct overlap
+    for (const other of this.data.events) {
+      if (other.id === ev.id) continue;
+      const oS = new Date(`${other.date}T${other.start}`);
+      const oE = new Date(`${other.date}T${other.end}`);
+      if (oE < oS) oE.setDate(oE.getDate()+1);
+      if (evStart < oE && evEnd > oS) {
+        return `יש חפיפה עם אירוע קיים: <b>${other.title}</b> בתאריך ${other.date} ${other.start}-${other.end}`;
+      }
+    }
+
+    // Night shift before exam
+    if (ev.type === 'shift' && this.data.settings.blockNightBeforeExam && parseInt(ev.start) >= 22) {
+      const examIn3Days = this.data.events.find(e => {
+        if (e.type !== 'exam') return false;
+        const examDate = new Date(e.date);
+        const diff = (examDate - new Date(ev.date)) / (86400000);
+        return diff > 0 && diff < 2;
+      });
+      if (examIn3Days) {
+        return `יש לך מבחן <b>"${examIn3Days.title}"</b> ב-${examIn3Days.date}. משמרת לילה זו תפגע בערנות שלך!`;
+      }
+    }
+
+    return null;
+  },
+
+  deleteEvent(id) {
+    const e = this.data.events.find(x=>x.id===id);
+    if (!e) return;
+    if (!confirm(`למחוק את "${e.title}"?`)) return;
+    this.data.events = this.data.events.filter(x => x.id !== id);
+    this.save();
+    this.showToast('האירוע נמחק', 'error');
+  },
+
+  //==================== PERSONAS ====================
+  openPersonaModal() {
+    document.getElementById('persona-list').innerHTML = `
+      ${this.personaCard('shahar','שחר פליישמן','24, סטודנט/נהג מד״א ירושלים','🚑',this.data.persona==='shahar')}
+      ${this.personaCard('neta','נטע כהן','23, סטודנטית למשפטים, עוזרת משפטית בת״א','⚖️',this.data.persona==='neta')}
+      ${this.personaCard('ido','עידו אבני','24, סטודנט סיעוד ומתנדב מד״א','🏥',this.data.persona==='ido')}
+    `;
+    document.getElementById('personaModal').classList.add('show');
+  },
+  closePersonaModal() { document.getElementById('personaModal').classList.remove('show'); },
+  personaCard(id,name,desc,icon,active) {
+    return `<div class="p-4 rounded-xl border-2 ${active?'border-primary bg-primary-light':'border-secondary'} cursor-pointer hover:border-primary" onclick="App.switchPersona('${id}')">
+      <div class="flex items-center gap-3">
+        <div class="text-4xl">${icon}</div>
+        <div class="flex-1">
+          <p class="font-bold">${name}</p>
+          <p class="text-xs text-app-muted">${desc}</p>
+        </div>
+        ${active?'<span class="chip chip-blue">פעיל</span>':''}
+      </div>
+    </div>`;
+  },
+  switchPersona(id) {
+    if (!PERSONAS[id]) return;
+    if (!confirm(`להחליף לפרסונה ${PERSONAS[id].user.name}? הנתונים הנוכחיים יוחלפו (גיבוי לא נשמר).`)) return;
+    const persona = JSON.parse(JSON.stringify(PERSONAS[id]));
+    this.data = Object.assign({}, this.data, persona, { persona:id });
+    this.save();
+    this.closePersonaModal();
+    this.showToast(`עברת לפרסונה: ${persona.user.name} 👤`, 'success');
+  },
+
+  resetData() {
+    if (!confirm('בטוח לאפס את כל הנתונים? פעולה זו אינה הפיכה.')) return;
+    Store.reset();
+    this.data = Store.load();
+    this.save();
+    this.showToast('הנתונים אופסו', 'error');
+  },
+
+  //==================== INIT ====================
+  init() {
+    document.querySelectorAll('.sidebar-link').forEach(b => b.addEventListener('click', () => this.navigate(b.dataset.screen)));
+    document.querySelectorAll('.event-type-btn').forEach(b => b.addEventListener('click', () => {
+      this.currentEventType = b.dataset.type; this.updateEventTypeButtons();
+    }));
+    document.getElementById('addModal').addEventListener('click', e => { if (e.target.id==='addModal') this.closeAddModal(); });
+    document.getElementById('personaModal').addEventListener('click', e => { if (e.target.id==='personaModal') this.closePersonaModal(); });
+    document.getElementById('profile-name-input').addEventListener('input', e => { this.data.user.name = e.target.value; this.save(); });
+    document.getElementById('profile-role-input').addEventListener('input', e => { this.data.user.role = e.target.value; this.save(); });
+    document.getElementById('profile-inst-input').addEventListener('input', e => { this.data.user.institution = e.target.value; this.save(); });
+
+    // Cross-tab sync
+    window.addEventListener('storage', e => {
+      if (e.key === STORAGE_KEY) {
+        this.data = Store.load();
+        this.renderAll();
+        this.showToast('סונכרן מהגרסה האחרת 🔄', 'success');
+      }
+    });
+
+    this.renderAll();
+  }
+};
+
+App.init();
+</script>
+</body>
+</html>

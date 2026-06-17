@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ON BOARD — Smart Schedule AI</title>
+<meta name="description" content="ON BOARD — אפליקציית ניהול לוח זמנים חכמה לסטודנטים עובדים. איזון אוטומטי בין משמרות, לימודים ומבחנים."/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root {
+  --navy-950: #05091A;
+  --navy-900: #0A0F1E;
+  --navy-800: #111827;
+  --navy-700: #1A2234;
+  --navy-600: #243047;
+  --navy-500: #2D3B5A;
+  --navy-400: #3D5070;
+
+  --blue-600: #3651D4;
+  --blue-500: #4F6EF7;
+  --blue-400: #6B86FF;
+  --blue-300: #8FA6FF;
+  --blue-100: rgba(79,110,247,.12);
+  --blue-glow: rgba(79,110,247,.25);
+
+  --teal-500: #00D4AA;
+  --teal-400: #00EDBB;
+  --teal-100: rgba(0,212,170,.12);
+  --teal-glow: rgba(0,212,170,.25);
+
+  --amber-500: #FFB547;
+  --amber-400: #FFC966;
+  --amber-100: rgba(255,181,71,.12);
+
+  --red-500: #FF5C72;
+  --red-100: rgba(255,92,114,.12);
+
+  --text-primary: #F0F4FF;
+  --text-secondary: #A8B4D0;
+  --text-muted: #6B7A9A;
+
+  --border-glass: rgba(255,255,255,.08);
+  --border-glass-strong: rgba(255,255,255,.14);
+
+  --glass-bg: rgba(255,255,255,.04);
+  --glass-bg-hover: rgba(255,255,255,.07);
+  --glass-bg-strong: rgba(255,255,255,.08);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+
+  --sidebar-w: 260px;
+  --transition: .2s cubic-bezier(.4,0,.2,1);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Inter', 'Heebo', sans-serif;
+  background: var(--navy-900);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+h1,h2,h3,h4,h5 { font-family: 'Heebo', sans-serif; line-height: 1.2; }
+button { cursor: pointer; border: none; background: none; font-family: inherit; color: inherit; }
+input, select, textarea { font-family: inherit; }
+a { text-decoration: none; color: inherit; }
+img { display: block; max-width: 100%; }
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--navy-500); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--navy-400); }
+
+/* ============================================================
+   BACKGROUND MESH
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(79,110,247,.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,212,170,.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(255,181,71,.04) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app-wrapper { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: rgba(10,15,30,.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-left: 1px solid var(--border-glass);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100vh;
+  top: 0;
+  right: 0;
+  z-index: 100;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 32px;
+}
+.logo-icon {
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--blue-500), var(--teal-500));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 16px; color: #fff;
+  box-shadow: 0 8px 24px var(--blue-glow);
+  flex-shrink: 0;
+}
+.logo-text { line-height: 1.2; }
+.logo-text h1 { font-size: 18px; font-weight: 800; color: var(--text-primary); }
+.logo-text p { font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--teal-500);
+  box-shadow: 0 0 0 0 var(--teal-glow);
+  animation: pulse-dot 2s infinite;
+  display: inline-block;
+}
+@keyframes pulse-dot {
+  0%   { box-shadow: 0 0 0 0 var(--teal-glow); }
+  70%  { box-shadow: 0 0 0 8px rgba(0,212,170,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,212,170,0); }
+}
+
+.sidebar-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius-md);
+  color: var(--text-muted); font-size: 14px; font-weight: 500;
+  transition: var(--transition); cursor: pointer;
+  position: relative; overflow: hidden;
+}
+.nav-item:hover { background: var(--glass-bg-hover); color: var(--text-secondary); }
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(79,110,247,.2), rgba(79,110,247,.08));
+  color: var(--blue-400);
+  border: 1px solid rgba(79,110,247,.25);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  right: 0; top: 20%; bottom: 20%;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--blue-500);
+}
+.nav-icon { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
+
+.sidebar-bottom { margin-top: 24px; }
+.upgrade-card {
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(79,110,247,.2) 0%, rgba(0,212,170,.12) 100%);
+  border: 1px solid rgba(79,110,247,.3);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.upgrade-card h3 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+.upgrade-card p { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+
+.user-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+}
+.user-card:hover { background: var(--glass-bg-hover); }
+.user-avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--blue-500), var(--blue-600));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 15px; flex-shrink: 0;
+  box-shadow: 0 4px 12px var(--blue-glow);
+}
+.user-info { flex: 1; min-width: 0; }
+.user-info strong { display: block; font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-info span { font-size: 11px; color: var(--text-muted); }
+
+/* ============================================================
+   MAIN CONTENT
+   ============================================================ */
+.main-content {
+  flex: 1;
+  margin-right: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ============================================================
+   TOP BAR
+   ============================================================ */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,15,30,.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-glass);
+  padding: 16px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px;
+}
+.topbar-left {}
+.topbar-title { font-size: 24px; font-weight: 800; color: var(--text-primary); }
+.topbar-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.search-wrap {
+  position: relative;
+}
+.search-input {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  padding: 9px 16px 9px 40px;
+  font-size: 13px; color: var(--text-primary);
+  outline: none;
+  width: 260px;
+  transition: var(--transition);
+  direction: rtl;
+}
+.search-input::placeholder { color: var(--text-muted); }
+.search-input:focus {
+  border-color: rgba(79,110,247,.5);
+  background: rgba(79,110,247,.08);
+  box-shadow: 0 0 0 3px rgba(79,110,247,.1);
+}
+.search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: 14px; pointer-events: none;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--blue-500), var(--blue-600));
+  color: #fff;
+  box-shadow: 0 4px 16px var(--blue-glow);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px var(--blue-glow); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-glass {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
+}
+.btn-glass:hover { background: var(--glass-bg-hover); border-color: var(--border-glass-strong); color: var(--text-primary); }
+
+.btn-danger {
+  background: linear-gradient(135deg, var(--red-500), #e04060);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(255,92,114,.25);
+}
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(255,92,114,.35); }
+
+.btn-sm { padding: 7px 14px; font-size: 12px; }
+.btn-icon {
+  width: 38px; height: 38px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
+  font-size: 16px;
+  transition: var(--transition);
+  position: relative;
+}
+.btn-icon:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
+
+/* ============================================================
+   SCREENS
+   ============================================================ */
+.page-content { padding: 28px 32px; flex: 1; }
+.screen { display: none; animation: fadeUp .3s ease; }
+.screen.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   GLASS CARDS
+   ============================================================ */
+.card {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: var(--transition);
+}
+.card:hover { border-color: var(--border-glass-strong); }
+.card-inner { padding: 24px; }
+
+.card-gradient-blue {
+  background: linear-gradient(135deg, rgba(79,110,247,.18) 0%, rgba(0,212,170,.08) 100%);
+  border-color: rgba(79,110,247,.25);
+}
+.card-gradient-teal {
+  background: linear-gradient(135deg, rgba(0,212,170,.15) 0%, rgba(79,110,247,.08) 100%);
+  border-color: rgba(0,212,170,.2);
+}
+.card-gradient-amber {
+  background: linear-gradient(135deg, rgba(255,181,71,.15) 0%, rgba(255,181,71,.05) 100%);
+  border-color: rgba(255,181,71,.2);
+}
+.card-gradient-red {
+  background: linear-gradient(135deg, rgba(255,92,114,.15) 0%, rgba(255,92,114,.05) 100%);
+  border-color: rgba(255,92,114,.2);
+}
+
+/* ============================================================
+   CHIPS / BADGES
+   ============================================================ */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 99px;
+  font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+}
+.chip-blue   { background: var(--blue-100);  color: var(--blue-400); border: 1px solid rgba(79,110,247,.2); }
+.chip-teal   { background: var(--teal-100);  color: var(--teal-500); border: 1px solid rgba(0,212,170,.2); }
+.chip-amber  { background: var(--amber-100); color: var(--amber-500); border: 1px solid rgba(255,181,71,.2); }
+.chip-red    { background: var(--red-100);   color: var(--red-500); border: 1px solid rgba(255,92,114,.2); }
+
+/* ============================================================
+   GRID UTILITIES
+   ============================================================ */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+.gap-4 { gap: 16px; }
+.gap-5 { gap: 20px; }
+.gap-6 { gap: 24px; }
+.col-span-2 { grid-column: span 2; }
+.col-span-3 { grid-column: span 3; }
+.mb-4 { margin-bottom: 16px; }
+.mb-5 { margin-bottom: 20px; }
+.mb-6 { margin-bottom: 24px; }
+
+/* ============================================================
+   KPI CARDS
+   ============================================================ */
+.kpi-card { padding: 22px; }
+.kpi-icon { font-size: 20px; margin-bottom: 14px; }
+.kpi-val { font-size: 32px; font-weight: 800; line-height: 1; font-family: 'Heebo', sans-serif; }
+.kpi-val span { font-size: 16px; color: var(--text-muted); font-weight: 400; }
+.kpi-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+.kpi-trend { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.trend-up   { color: var(--teal-500); }
+.trend-down { color: var(--red-500); }
+.trend-ok   { color: var(--text-muted); }
+
+/* ============================================================
+   STRESS RING
+   ============================================================ */
+.stress-ring-wrap {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: background 1s ease;
+}
+.stress-ring-inner {
+  width: 88px; height: 88px;
+  border-radius: 50%;
+  background: var(--navy-800);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.3);
+}
+.stress-pct { font-size: 24px; font-weight: 800; line-height: 1; }
+.stress-label-sm { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+/* ============================================================
+   PROGRESS BARS
+   ============================================================ */
+.progress-track {
+  height: 6px;
+  background: var(--navy-700);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 1s cubic-bezier(.4,0,.2,1);
+}
+.fill-blue  { background: linear-gradient(90deg, var(--blue-600), var(--blue-400)); }
+.fill-teal  { background: linear-gradient(90deg, var(--teal-500), var(--teal-400)); }
+.fill-amber { background: linear-gradient(90deg, var(--amber-500), var(--amber-400)); }
+.fill-red   { background: linear-gradient(90deg, var(--red-500), #ff7a8a); }
+
+/* ============================================================
+   BAR CHART
+   ============================================================ */
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 140px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bar-fill {
+  width: 100%; border-radius: 6px 6px 0 0;
+  background: var(--navy-700);
+  transition: height .8s cubic-bezier(.4,0,.2,1);
+  min-height: 4px;
+}
+.bar-fill.active { background: linear-gradient(180deg, var(--blue-400), var(--blue-600)); box-shadow: 0 0 16px var(--blue-glow); }
+.bar-lbl { font-size: 11px; color: var(--text-muted); }
+
+/* ============================================================
+   EVENT ROW
+   ============================================================ */
+.event-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.event-row::before {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+}
+.event-row.shift::before { background: var(--blue-500); }
+.event-row.study::before { background: var(--teal-500); }
+.event-row.exam::before  { background: var(--amber-500); }
+.event-row:hover { background: var(--glass-bg-hover); border-color: var(--border-glass-strong); }
+.event-emoji {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.event-emoji.shift { background: var(--blue-100); }
+.event-emoji.study { background: var(--teal-100); }
+.event-emoji.exam  { background: var(--amber-100); }
+.event-info { flex: 1; min-width: 0; }
+.event-title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-meta  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.event-delete {
+  opacity: 0; transition: var(--transition);
+  padding: 6px; border-radius: 8px; font-size: 14px;
+  color: var(--red-500);
+}
+.event-row:hover .event-delete { opacity: 1; }
+.event-delete:hover { background: var(--red-100); }
+
+/* ============================================================
+   TOGGLE
+   ============================================================ */
+.toggle {
+  width: 46px; height: 26px;
+  background: var(--navy-600);
+  border-radius: 99px;
+  position: relative; cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+  border: 1px solid var(--border-glass);
+}
+.toggle.on { background: var(--blue-500); border-color: var(--blue-400); box-shadow: 0 0 12px var(--blue-glow); }
+.toggle::after {
+  content: '';
+  position: absolute; top: 2px; right: 2px;
+  width: 20px; height: 20px;
+  background: #fff; border-radius: 50%;
+  transition: var(--transition);
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+.toggle.on::after { right: 22px; }
+
+/* ============================================================
+   INPUT FIELDS
+   ============================================================ */
+.input-field {
+  width: 100%;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-size: 14px; color: var(--text-primary);
+  outline: none;
+  transition: var(--transition);
+  direction: rtl;
+}
+.input-field::placeholder { color: var(--text-muted); }
+.input-field:focus {
+  border-color: rgba(79,110,247,.5);
+  background: rgba(79,110,247,.08);
+  box-shadow: 0 0 0 3px rgba(79,110,247,.12);
+}
+.input-label { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; display: block; }
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(5,9,26,.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 200;
+  display: none; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.show { display: flex; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--navy-800);
+  border: 1px solid var(--border-glass-strong);
+  border-radius: var(--radius-xl);
+  width: 100%; max-width: 520px;
+  max-height: 90vh; overflow-y: auto;
+  padding: 32px;
+  animation: slideUp .25s cubic-bezier(.4,0,.2,1);
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.modal-title { font-size: 22px; font-weight: 800; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); font-size: 18px;
+  background: var(--glass-bg); border: 1px solid var(--border-glass);
+  transition: var(--transition);
+}
+.modal-close:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
+
+/* Event type buttons */
+.event-type-btn {
+  padding: 14px 10px; border-radius: var(--radius-md);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: var(--glass-bg); border: 1.5px solid var(--border-glass);
+  font-size: 12px; font-weight: 600; color: var(--text-muted);
+  transition: var(--transition); cursor: pointer;
+}
+.event-type-btn:hover { border-color: var(--border-glass-strong); color: var(--text-secondary); }
+.event-type-btn.active {
+  background: var(--blue-100); border-color: rgba(79,110,247,.5);
+  color: var(--blue-400);
+  box-shadow: 0 4px 16px var(--blue-glow);
+}
+.event-type-btn .eti { font-size: 24px; }
+
+/* Conflict box */
+.conflict-box {
+  display: none; padding: 14px; border-radius: var(--radius-sm);
+  background: var(--red-100); border: 1px solid rgba(255,92,114,.3);
+  margin-bottom: 16px;
+}
+.conflict-box.show { display: flex; gap: 10px; align-items: flex-start; }
+.conflict-icon { font-size: 18px; }
+.conflict-text { font-size: 13px; color: var(--text-secondary); }
+.conflict-text strong { color: var(--red-500); }
+
+/* ============================================================
+   CALENDAR
+   ============================================================ */
+.cal-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.cal-month-title { font-size: 22px; font-weight: 800; flex: 1; }
+.cal-days-header { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; text-align: center; margin-bottom: 8px; }
+.cal-day-name { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 4px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; }
+.cal-cell {
+  border-radius: 10px; padding: 8px 6px;
+  display: flex; flex-direction: column;
+  cursor: pointer; min-height: 70px;
+  border: 1px solid transparent;
+  background: var(--glass-bg);
+  transition: var(--transition);
+}
+.cal-cell:hover { border-color: var(--border-glass-strong); background: var(--glass-bg-hover); }
+.cal-cell.today { border-color: rgba(79,110,247,.5); background: rgba(79,110,247,.1); }
+.cal-cell.muted { opacity: .35; pointer-events: none; }
+.cal-cell.selected { border-color: rgba(79,110,247,.7); background: rgba(79,110,247,.15); box-shadow: 0 0 12px var(--blue-glow); }
+.cal-day-num {
+  font-size: 13px; font-weight: 700;
+  width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+}
+.cal-cell.today .cal-day-num {
+  background: var(--blue-500); color: #fff;
+  box-shadow: 0 4px 12px var(--blue-glow);
+}
+.cal-event-tag {
+  font-size: 9px; font-weight: 600;
+  padding: 2px 5px; border-radius: 4px;
+  margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cal-event-tag.shift { background: var(--blue-100); color: var(--blue-400); }
+.cal-event-tag.study { background: var(--teal-100); color: var(--teal-500); }
+.cal-event-tag.exam  { background: var(--amber-100); color: var(--amber-500); }
+
+/* ============================================================
+   TABLE
+   ============================================================ */
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.data-table th {
+  font-size: 11px; font-weight: 600; color: var(--text-muted); text-align: right;
+  padding: 12px 14px; border-bottom: 1px solid var(--border-glass);
+}
+.data-table td { padding: 14px; border-bottom: 1px solid rgba(255,255,255,.04); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr { transition: var(--transition); }
+.data-table tbody tr:hover { background: var(--glass-bg); }
+
+/* ============================================================
+   COURSE CARD
+   ============================================================ */
+.course-card { padding: 22px; }
+.course-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.course-icon { font-size: 28px; }
+.course-name { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.course-sub { font-size: 12px; color: var(--text-muted); }
+.course-stats { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+.course-stat-label { font-size: 12px; color: var(--text-muted); }
+.course-stat-val { font-size: 12px; font-weight: 600; }
+.countdown { font-size: 13px; font-weight: 700; }
+.countdown.urgent   { color: var(--red-500); }
+.countdown.soon     { color: var(--amber-500); }
+.countdown.upcoming { color: var(--teal-500); }
+
+/* ============================================================
+   PIE CHART
+   ============================================================ */
+.pie-legend-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+}
+.pie-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast {
+  position: fixed; bottom: 28px; left: 28px;
+  background: var(--navy-700);
+  border: 1px solid var(--border-glass-strong);
+  color: var(--text-primary);
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500;
+  z-index: 999; opacity: 0;
+  transform: translateY(10px);
+  transition: .25s cubic-bezier(.4,0,.2,1);
+  box-shadow: 0 10px 40px rgba(0,0,0,.4);
+  max-width: 320px;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { border-color: rgba(0,212,170,.4); background: linear-gradient(135deg, rgba(0,212,170,.15), var(--navy-700)); }
+.toast.error   { border-color: rgba(255,92,114,.4); background: linear-gradient(135deg, rgba(255,92,114,.15), var(--navy-700)); }
+
+/* ============================================================
+   DIVIDER, FLEXBOX UTILS
+   ============================================================ */
+.flex { display: flex; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.gap-3 { gap: 12px; }
+.gap-4 { gap: 16px; }
+.flex-1 { flex: 1; }
+.divider { height: 1px; background: var(--border-glass); margin: 20px 0; }
+.section-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; color: var(--text-primary); }
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 13px; }
+.text-xs { font-size: 11px; }
+.font-bold { font-weight: 700; }
+.font-semibold { font-weight: 600; }
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 12px; }
+.mt-4 { margin-top: 16px; }
+.space-y-3 > * + * { margin-top: 12px; }
+.space-y-4 > * + * { margin-top: 16px; }
+.space-y-5 > * + * { margin-top: 20px; }
+.w-full { width: 100%; }
+
+/* ============================================================
+   NOTIFICATION DOT
+   ============================================================ */
+.notif-badge {
+  position: absolute; top: 6px; left: 6px;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red-500);
+  box-shadow: 0 0 0 2px var(--navy-900);
+}
+
+/* ============================================================
+   SECTION HEADER
+   ============================================================ */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state {
+  text-align: center; padding: 48px 24px;
+  color: var(--text-muted);
+}
+.empty-state-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.empty-state-text { font-size: 13px; margin-bottom: 20px; }
+
+/* ============================================================
+   SETTINGS ROW
+   ============================================================ */
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  border: 1px solid var(--border-glass);
+  transition: var(--transition);
+}
+.setting-row:hover { background: var(--glass-bg-hover); }
+.setting-info h4 { font-size: 14px; font-weight: 600; }
+.setting-info p  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ============================================================
+   INSIGHT CARD
+   ============================================================ */
+.insight-card {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 16px; border-radius: var(--radius-md);
+  background: var(--glass-bg); border: 1px solid var(--border-glass);
+  transition: var(--transition);
+}
+.insight-card:hover { background: var(--glass-bg-hover); }
+.insight-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.insight-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.insight-text  { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+/* ============================================================
+   GOAL BAR
+   ============================================================ */
+.goal-row { margin-bottom: 18px; }
+.goal-row-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+.goal-label { font-weight: 600; }
+.goal-vals { font-weight: 600; }
+.goal-current { color: var(--text-primary); }
+.goal-max { color: var(--text-muted); }
+
+/* ============================================================
+   PERSONA CARD
+   ============================================================ */
+.persona-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px; border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-glass);
+  background: var(--glass-bg);
+  cursor: pointer; transition: var(--transition);
+}
+.persona-card:hover { border-color: rgba(79,110,247,.4); background: rgba(79,110,247,.06); }
+.persona-card.active { border-color: rgba(79,110,247,.6); background: rgba(79,110,247,.12); }
+.persona-icon { font-size: 32px; flex-shrink: 0; }
+.persona-name { font-size: 15px; font-weight: 700; }
+.persona-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ============================================================
+   DANGER ZONE
+   ============================================================ */
+.danger-zone {
+  border: 1px solid rgba(255,92,114,.3);
+  background: rgba(255,92,114,.06);
+  border-radius: var(--radius-md); padding: 20px;
+}
+.danger-zone h3 { color: var(--red-500); margin-bottom: 6px; font-size: 15px; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1100px) {
+  .grid-cols-4 { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 900px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { display: none; }
+  .main-content { margin-right: 0; }
+  .topbar { padding: 14px 16px; }
+  .page-content { padding: 16px; }
+  .grid-cols-3 { grid-template-columns: repeat(2,1fr); }
+  .search-input { width: 180px; }
+}
+@media (max-width: 600px) {
+  .grid-cols-2, .grid-cols-3 { grid-template-columns: 1fr; }
+  .topbar-right .btn-glass { display: none; }
+  .search-input { width: 140px; }
+}
+
+/* ============================================================
+   AUTH SCREEN
+   ============================================================ */
+#authScreen {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--navy-900);
+  padding: 24px;
+}
+.auth-card {
+  width: 100%; max-width: 380px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--border-glass-strong);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  backdrop-filter: blur(24px);
+}
+.auth-tabs { display: flex; gap: 8px; margin-bottom: 24px; background: var(--glass-bg); border-radius: var(--radius-md); padding: 4px; }
+.auth-tab { flex: 1; text-align: center; padding: 10px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+.auth-tab.active { background: var(--blue-500); color: #fff; }
+.auth-error { color: var(--red-500); font-size: 13px; margin-top: 8px; min-height: 18px; }
+.app-wrapper.app-hidden { display: none; }
+</style>
+</head>
+<body>
+
+<!-- =================== TOAST =================== -->
+<div id="toast" class="toast"></div>
+
+<!-- =================== AUTH SCREEN =================== -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="sidebar-logo" style="margin-bottom:24px;padding:0">
+      <div class="logo-icon">OB</div>
+      <div class="logo-text">
+        <h1>ON BOARD</h1>
+        <p>Smart Schedule AI <span class="live-dot"></span></p>
+      </div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="auth-tab-login" onclick="Auth.switchTab('login')">התחברות</div>
+      <div class="auth-tab" id="auth-tab-signup" onclick="Auth.switchTab('signup')">הרשמה</div>
+    </div>
+    <div class="space-y-4">
+      <div id="auth-name-wrap" style="display:none">
+        <label class="input-label">שם מלא</label>
+        <input type="text" id="auth-name" class="input-field" placeholder="השם המלא שלך"/>
+      </div>
+      <div>
+        <label class="input-label">אימייל</label>
+        <input type="email" id="auth-email" class="input-field" placeholder="name@example.com"/>
+      </div>
+      <div>
+        <label class="input-label">סיסמה</label>
+        <input type="password" id="auth-password" class="input-field" placeholder="••••••••"/>
+      </div>
+    </div>
+    <button class="btn btn-primary w-full" style="margin-top:20px" id="auth-submit-btn" onclick="Auth.submit()">התחבר</button>
+    <div class="auth-error" id="auth-error"></div>
+  </div>
+</div>
+
+<!-- =================== APP WRAPPER =================== -->
+<div class="app-wrapper app-hidden" id="app-wrapper">
+
+  <!-- =================== SIDEBAR =================== -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">OB</div>
+      <div class="logo-text">
+        <h1>ON BOARD</h1>
+        <p>Smart Schedule AI <span class="live-dot"></span></p>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-screen="dashboard" onclick="App.navigate('dashboard')">
+        <span class="nav-icon">🏠</span><span>דף הבית</span>
+      </div>
+      <div class="nav-item" data-screen="calendar" onclick="App.navigate('calendar')">
+        <span class="nav-icon">📅</span><span>יומן</span>
+      </div>
+      <div class="nav-item" data-screen="shifts" onclick="App.navigate('shifts')">
+        <span class="nav-icon">🚑</span><span>משמרות</span>
+      </div>
+      <div class="nav-item" data-screen="courses" onclick="App.navigate('courses')">
+        <span class="nav-icon">📚</span><span>קורסים ומבחנים</span>
+      </div>
+      <div class="nav-item" data-screen="analytics" onclick="App.navigate('analytics')">
+        <span class="nav-icon">📊</span><span>תובנות AI</span>
+      </div>
+      <div class="nav-item" data-screen="settings" onclick="App.navigate('settings')">
+        <span class="nav-icon">⚙️</span><span>הגדרות</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="upgrade-card">
+        <p style="font-size:22px;margin-bottom:6px">⚡</p>
+        <h3>שדרג ל-PRO</h3>
+        <p>ניתוח סילבוס AI ללא הגבלה • ₪19/חודש</p>
+        <button class="btn btn-primary btn-sm w-full" onclick="App.showToast('🎉 התחלת ניסיון 7 ימים חינם','success')">התחל ניסיון חינם</button>
+      </div>
+      <div class="user-card" id="user-card">
+        <div class="user-avatar" id="user-avatar">ש</div>
+        <div class="user-info">
+          <strong id="user-name">שחר פליישמן</strong>
+          <span id="user-role">נהג אמבולנס / מד"א</span>
+        </div>
+        <span style="color:var(--text-muted);font-size:16px">⋯</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =================== MAIN =================== -->
+  <div class="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title" id="page-title">דף הבית</div>
+        <div class="topbar-sub" id="page-sub">תמונת מצב חי • הנתונים נשמרים אוטומטית</div>
+      </div>
+      <div class="topbar-right">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="search-input" placeholder="חיפוש משמרת, מבחן, קורס..."/>
+        </div>
+        <button class="btn btn-glass btn-sm" onclick="App.logout()">🚪 התנתק</button>
+        <button class="btn btn-primary btn-sm" onclick="App.openAddModal()">+ הוסף אירוע</button>
+        <button class="btn-icon" id="notif-btn" onclick="App.showToast('אין התראות חדשות')">
+          🔔
+          <span class="notif-badge" id="notif-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <section id="screen-dashboard" class="screen active">
+
+        <!-- KPI Row -->
+        <div class="grid grid-cols-4 gap-5 mb-6">
+          <div class="card kpi-card card-gradient-blue">
+            <div class="kpi-icon">🚑</div>
+            <div class="kpi-val" id="kpi-work-hours">0<span>h</span></div>
+            <div class="kpi-label">שעות עבודה השבוע</div>
+            <div class="kpi-trend trend-ok" id="kpi-work-trend">—</div>
+          </div>
+          <div class="card kpi-card card-gradient-teal">
+            <div class="kpi-icon">📚</div>
+            <div class="kpi-val" id="kpi-study-hours">0<span>h</span></div>
+            <div class="kpi-label">שעות לימוד</div>
+            <div class="kpi-trend trend-ok" id="kpi-study-trend">—</div>
+          </div>
+          <div class="card kpi-card card-gradient-amber">
+            <div class="kpi-icon">💰</div>
+            <div class="kpi-val" id="kpi-salary">₪0</div>
+            <div class="kpi-label">צפי שכר השבוע</div>
+            <div class="kpi-trend trend-ok" id="kpi-salary-info">—</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-icon">⚖️</div>
+            <div class="kpi-val" id="kpi-balance">0<span>/100</span></div>
+            <div class="kpi-label">ציון איזון</div>
+            <div class="kpi-trend" id="kpi-balance-label">—</div>
+          </div>
+        </div>
+
+        <!-- Row 2: Stress + AI insights -->
+        <div class="grid grid-cols-3 gap-5 mb-5">
+
+          <!-- Stress meter -->
+          <div class="card card-inner">
+            <div class="section-header">
+              <div class="section-title" style="margin-bottom:0">מד עומס שבועי</div>
+              <span class="chip" id="stress-chip">—</span>
+            </div>
+            <div class="flex items-center gap-4 mt-4">
+              <div class="stress-ring-wrap" id="stress-ring" style="background:conic-gradient(var(--teal-500) 0% 0%, var(--navy-700) 0% 100%)">
+                <div class="stress-ring-inner">
+                  <div class="stress-pct" id="stress-pct">0%</div>
+                  <div class="stress-label-sm">עומס</div>
+                </div>
+              </div>
+              <div class="flex-1 space-y-3 text-sm" id="stress-list"></div>
+            </div>
+            <div class="mt-4 p-3 rounded-xl border flex gap-2 text-sm" id="stress-tip">
+              <span>💡</span><span id="stress-tip-text">—</span>
+            </div>
+          </div>
+
+          <!-- AI Insights -->
+          <div class="card card-inner col-span-2">
+            <div class="section-title">🤖 תובנות AI יומיות</div>
+            <div class="grid grid-cols-3 gap-3" id="ai-insights"></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Upcoming + Goals -->
+        <div class="grid grid-cols-3 gap-5 mb-5">
+          <div class="card card-inner col-span-2">
+            <div class="section-header">
+              <div class="section-title" style="margin-bottom:0">המשימות הקרובות</div>
+              <button class="btn btn-glass btn-sm" onclick="App.navigate('calendar')">צפה ביומן →</button>
+            </div>
+            <div class="space-y-3" id="upcoming-events"></div>
+          </div>
+          <div class="card card-inner">
+            <div class="section-title">🎯 יעדים השבוע</div>
+            <div id="goals-progress"></div>
+            <button class="btn btn-glass btn-sm w-full mt-4" onclick="App.navigate('settings')">ערוך יעדים</button>
+          </div>
+        </div>
+
+        <!-- Row 4: Bar chart + breakdown -->
+        <div class="grid grid-cols-2 gap-5">
+          <div class="card card-inner">
+            <div class="section-header">
+              <div>
+                <div class="section-title" style="margin-bottom:2px">שעות עבודה לפי יום</div>
+                <div class="text-xs text-muted" id="hours-summary">—</div>
+              </div>
+            </div>
+            <div class="bar-chart" id="hours-bars"></div>
+          </div>
+          <div class="card card-inner">
+            <div class="section-title">פירוט סוגי אירועים</div>
+            <div id="events-breakdown"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CALENDAR ===== -->
+      <section id="screen-calendar" class="screen">
+        <div class="grid grid-cols-3 gap-5">
+          <div class="card card-inner col-span-2">
+            <div class="cal-header">
+              <button class="btn-icon" onclick="App.changeMonth(-1)">›</button>
+              <div class="cal-month-title" id="cal-month">—</div>
+              <button class="btn-icon" onclick="App.changeMonth(1)">‹</button>
+              <button class="btn btn-glass btn-sm" onclick="App.goToday()">היום</button>
+              <button class="btn btn-primary btn-sm" onclick="App.openAddModal()">+ אירוע</button>
+            </div>
+            <div class="cal-days-header">
+              <div class="cal-day-name">ראשון</div>
+              <div class="cal-day-name">שני</div>
+              <div class="cal-day-name">שלישי</div>
+              <div class="cal-day-name">רביעי</div>
+              <div class="cal-day-name">חמישי</div>
+              <div class="cal-day-name">שישי</div>
+              <div class="cal-day-name">שבת</div>
+            </div>
+            <div class="cal-grid" id="cal-grid"></div>
+            <div class="flex gap-4 mt-4 pt-4 text-xs" style="border-top:1px solid var(--border-glass)">
+              <span class="flex items-center gap-2"><span style="width:10px;height:10px;border-radius:3px;background:var(--blue-100);display:inline-block"></span>משמרת</span>
+              <span class="flex items-center gap-2"><span style="width:10px;height:10px;border-radius:3px;background:var(--teal-100);display:inline-block"></span>לימוד</span>
+              <span class="flex items-center gap-2"><span style="width:10px;height:10px;border-radius:3px;background:var(--amber-100);display:inline-block"></span>מבחן</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-5">
+            <div class="card card-inner">
+              <div class="section-title" id="day-detail-title">פירוט יום</div>
+              <div id="day-detail-list" class="space-y-3"></div>
+            </div>
+            <div class="card card-inner">
+              <div class="section-title">סטטיסטיקת חודש</div>
+              <div class="space-y-3 text-sm" id="month-stats"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SHIFTS ===== -->
+      <section id="screen-shifts" class="screen">
+        <div class="grid grid-cols-4 gap-5 mb-5" id="shifts-kpis"></div>
+        <div class="card card-inner">
+          <div class="section-header">
+            <div class="section-title" style="margin-bottom:0">היסטוריית משמרות</div>
+            <button class="btn btn-primary btn-sm" onclick="App.openAddModal('shift')">+ הוסף משמרת</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>תאריך</th>
+                  <th>סוג</th>
+                  <th>שעות</th>
+                  <th>מיקום</th>
+                  <th>תשלום</th>
+                  <th>סטטוס</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="shifts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== COURSES ===== -->
+      <section id="screen-courses" class="screen">
+        <div class="grid grid-cols-3 gap-5" id="courses-grid"></div>
+      </section>
+
+      <!-- ===== ANALYTICS ===== -->
+      <section id="screen-analytics" class="screen">
+        <div class="grid grid-cols-3 gap-5 mb-5">
+          <div class="card kpi-card card-gradient-teal">
+            <div class="kpi-icon">⚖️</div>
+            <div class="kpi-val" id="ana-balance">0<span>/100</span></div>
+            <div class="kpi-label">ציון איזון כללי</div>
+            <div class="progress-track mt-3"><div class="progress-fill fill-teal" id="ana-balance-bar" style="width:0%"></div></div>
+          </div>
+          <div class="card kpi-card card-gradient-blue">
+            <div class="kpi-icon">📋</div>
+            <div class="kpi-val" id="ana-events">0</div>
+            <div class="kpi-label">סך אירועים</div>
+            <div class="kpi-trend trend-ok" id="ana-events-info">—</div>
+          </div>
+          <div class="card kpi-card card-gradient-amber">
+            <div class="kpi-icon">⏱️</div>
+            <div class="kpi-val" id="ana-work">0<span>ש׳</span></div>
+            <div class="kpi-label">סך שעות עבודה</div>
+            <div class="kpi-trend trend-ok" id="ana-work-info">—</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-5 mb-5">
+          <div class="card card-inner col-span-2">
+            <div class="section-title">חלוקת זמן: עבודה מול לימודים</div>
+            <div class="text-xs text-muted mb-4" id="ana-pie-info">—</div>
+            <div class="flex items-center gap-8">
+              <svg viewBox="0 0 200 200" style="width:160px;height:160px;flex-shrink:0" id="ana-pie"></svg>
+              <div class="flex-1 space-y-3" id="ana-pie-legend"></div>
+            </div>
+          </div>
+          <div class="card card-inner">
+            <div class="section-title">ביצועי השבוע</div>
+            <div class="space-y-5" id="ana-week-goals"></div>
+          </div>
+        </div>
+
+        <div class="card card-inner">
+          <div class="section-title">💡 תובנות חכמות מהנתונים שלך</div>
+          <div class="space-y-3" id="ana-insights"></div>
+        </div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section id="screen-settings" class="screen">
+        <div class="grid grid-cols-3 gap-5">
+          <div class="col-span-2 space-y-5">
+
+            <!-- Profile -->
+            <div class="card card-inner">
+              <div class="section-title">👤 פרופיל אישי</div>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="input-label">שם מלא</label>
+                  <input type="text" class="input-field" id="profile-name-input" placeholder="הכנס שם..."/>
+                </div>
+                <div>
+                  <label class="input-label">תפקיד</label>
+                  <input type="text" class="input-field" id="profile-role-input" placeholder="לדוג' - נהג אמבולנס"/>
+                </div>
+                <div>
+                  <label class="input-label">מוסד לימודים</label>
+                  <input type="text" class="input-field" id="profile-inst-input" placeholder="שם האוניברסיטה..."/>
+                </div>
+                <div>
+                  <label class="input-label">שכר שעתי (₪)</label>
+                  <input type="number" class="input-field" id="profile-rate-input" placeholder="55"/>
+                </div>
+              </div>
+            </div>
+
+            <!-- Smart Constraints -->
+            <div class="card card-inner">
+              <div class="section-title">⚙️ אילוצים חכמים</div>
+              <p class="text-sm text-muted mb-4">כללים שהאלגוריתם של ON BOARD ישמור עליהם אוטומטית.</p>
+              <div class="space-y-3" id="settings-list"></div>
+            </div>
+
+            <!-- Goals -->
+            <div class="card card-inner">
+              <div class="section-title">🎯 יעדים שבועיים</div>
+              <div class="grid grid-cols-2 gap-4" id="goals-inputs"></div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="danger-zone">
+              <h3>⚠️ אזור מסוכן</h3>
+              <p class="text-sm text-muted mb-3">איפוס כל הנתונים מחזיר את האפליקציה למצב ברירת המחדל.</p>
+              <button class="btn btn-danger btn-sm" onclick="App.resetData()">🗑 אפס את כל הנתונים</button>
+            </div>
+          </div>
+
+          <!-- Right column -->
+          <div class="space-y-5">
+            <div class="card card-inner">
+              <div class="flex items-center gap-4 mb-4">
+                <div class="user-avatar" style="width:56px;height:56px;font-size:22px" id="prof-avatar">ש</div>
+                <div>
+                  <div class="font-bold" id="prof-name">—</div>
+                  <div class="text-sm text-muted" id="prof-role">—</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-3 text-center">
+                <div style="padding:10px;background:var(--glass-bg);border-radius:10px">
+                  <div class="font-bold" style="color:var(--blue-400)" id="prof-events">0</div>
+                  <div class="text-xs text-muted">אירועים</div>
+                </div>
+                <div style="padding:10px;background:var(--glass-bg);border-radius:10px">
+                  <div class="font-bold" style="color:var(--amber-500)" id="prof-courses">0</div>
+                  <div class="text-xs text-muted">קורסים</div>
+                </div>
+                <div style="padding:10px;background:var(--glass-bg);border-radius:10px">
+                  <div class="font-bold" style="color:var(--teal-500)" id="prof-balance">0%</div>
+                  <div class="text-xs text-muted">איזון</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="background:linear-gradient(135deg,rgba(79,110,247,.25),rgba(0,212,170,.15));border-color:rgba(79,110,247,.3);padding:24px">
+              <div style="font-size:28px;margin-bottom:8px">⚡</div>
+              <div class="font-bold" style="font-size:18px;margin-bottom:4px">PRO Plan</div>
+              <div class="text-sm text-muted" style="margin-bottom:12px">ניתוח סילבוס AI ללא הגבלה</div>
+              <div class="font-bold" style="font-size:26px;margin-bottom:16px">₪19<span style="font-size:14px;color:var(--text-muted)">/חודש</span></div>
+              <button class="btn btn-primary w-full" onclick="App.showToast('🎉 התחלת ניסיון 7 ימים חינם','success')">התחל ניסיון חינם</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-wrapper -->
+
+<!-- =================== ADD EVENT MODAL =================== -->
+<div id="addModal" class="modal-overlay" onclick="if(event.target===this)App.closeAddModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">הוספת אירוע חדש</div>
+      <button class="modal-close" onclick="App.closeAddModal()">✕</button>
+    </div>
+
+    <div class="text-sm font-semibold mb-3">סוג אירוע</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px" id="event-type-buttons">
+      <button class="event-type-btn" data-type="shift"><span class="eti">🚑</span><span>משמרת</span></button>
+      <button class="event-type-btn" data-type="study"><span class="eti">📚</span><span>לימודים</span></button>
+      <button class="event-type-btn" data-type="exam"><span class="eti">📝</span><span>מבחן/מטלה</span></button>
+    </div>
+
+    <div class="space-y-4" style="margin-bottom:20px">
+      <div>
+        <label class="input-label">כותרת</label>
+        <input type="text" id="ev-title" class="input-field" placeholder="לדוג׳ — משמרת בוקר במד״א"/>
+      </div>
+      <div>
+        <label class="input-label" id="ev-location-label">מיקום / מקום עבודה</label>
+        <input type="text" id="ev-location" class="input-field" placeholder="לדוג׳ — קרית יובל"/>
+      </div>
+      <div id="ev-course-wrap" style="display:none">
+        <label class="input-label">קורס</label>
+        <select id="ev-course" class="input-field"></select>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div>
+          <label class="input-label">תאריך</label>
+          <input type="date" id="ev-date" class="input-field"/>
+        </div>
+        <div>
+          <label class="input-label">התחלה</label>
+          <input type="time" id="ev-start" class="input-field"/>
+        </div>
+        <div>
+          <label class="input-label">סיום</label>
+          <input type="time" id="ev-end" class="input-field"/>
+        </div>
+      </div>
+    </div>
+
+    <div id="conflict-box" class="conflict-box">
+      <span class="conflict-icon">⚠️</span>
+      <div class="conflict-text"><strong>זוהתה התנגשות!</strong><br/><span id="conflict-text"></span></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn btn-primary" onclick="App.saveEvent()">💾 שמור אירוע</button>
+      <button class="btn btn-glass" onclick="App.closeAddModal()">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<!-- =================== JAVASCRIPT =================== -->
+<script>
+// ============================================================
+//  SUPABASE CLIENT
+// ============================================================
+const SUPABASE_URL = 'https://nvgiwmiypfuddakctghn.supabase.co';
+// מפתח Anon/Publishable — בטוח לחשיפה בקוד הלקוח (מוגן ע"י RLS).
+// אם עדיין לא הוחלף, ראה הוראות ב-supabase/מדריך_supabase_onboard.md סעיף 8.
+const SUPABASE_ANON_KEY = 'sb_publishable_wkYI11d_xFhVftm72W4new_V41H-Vcc';
+const sb = (window.supabase && SUPABASE_ANON_KEY !== 'YOUR_ANON_KEY')
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+// ============================================================
+//  UTILS
+// ============================================================
+function todayISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().split('T')[0];
+}
+
+// ============================================================
+//  PERSONA DATA
+// ============================================================
+const PERSONAS = {
+  shahar: {
+    user: { name: 'שחר פליישמן', role: 'נהג אמבולנס', institution: 'האוניברסיטה העברית', workplace: 'מד"א ירושלים', hourlyRate: 55 },
+    events: [
+      { id: 1,  type:'shift', title:'משמרת בוקר — מד"א',           location:'קרית יובל',         date:todayISO(0),  start:'08:00', end:'16:00' },
+      { id: 2,  type:'shift', title:'משמרת ערב — מד"א',            location:'מוקד 101',           date:todayISO(1),  start:'16:00', end:'24:00' },
+      { id: 3,  type:'study', title:'חזרה למבחן בסיסי נתונים',     location:'ספרייה',             date:todayISO(0),  start:'19:00', end:'21:30' },
+      { id: 4,  type:'exam',  title:'מבחן: ניהול בסיסי נתונים',    location:'בניין מקסיקו 202',   date:todayISO(3),  start:'09:00', end:'11:30' },
+      { id: 5,  type:'shift', title:'משמרת לילה',                   location:'מוקד 101',           date:todayISO(-1), start:'23:00', end:'07:00', completed:true },
+      { id: 6,  type:'study', title:'מטלת פייתון',                  location:'בית',                date:todayISO(1),  start:'14:00', end:'17:00' },
+      { id: 7,  type:'shift', title:'משמרת בוקר',                  location:'קרית יובל',          date:todayISO(-3), start:'08:00', end:'16:00', completed:true },
+      { id: 8,  type:'exam',  title:'בוחן ביניים סטטיסטיקה',       location:'אולם 5',             date:todayISO(7),  start:'10:00', end:'12:00' },
+      { id: 9,  type:'study', title:'הכנה לסטטיסטיקה',             location:'ביתן הסטודנטים',    date:todayISO(4),  start:'16:00', end:'19:00' },
+    ],
+    courses: [
+      { id:1, name:'ניהול בסיסי נתונים', lecturer:'ד"ר אבי כהן',      credits:4, examDate:todayISO(3),  assignmentsDone:3, assignmentsTotal:5, icon:'💾' },
+      { id:2, name:'סטטיסטיקה',         lecturer:'פרופ׳ רחל לוי',     credits:3, examDate:todayISO(12), assignmentsDone:4, assignmentsTotal:4, icon:'📊' },
+      { id:3, name:'דיני חוזים',        lecturer:'ד"ר ש. גולדברג',    credits:4, examDate:todayISO(22), assignmentsDone:1, assignmentsTotal:3, icon:'⚖️' },
+      { id:4, name:'תכנות בפייתון',    lecturer:'ד"ר נ. שטרן',       credits:3, examDate:todayISO(40), assignmentsDone:5, assignmentsTotal:8, icon:'🐍' },
+    ],
+  },
+  neta: {
+    user: { name:'נטע כהן', role:'עוזרת משפטית', institution:'אוניברסיטת ת"א', workplace:'משרד עו"ד הר-טוב', hourlyRate:65 },
+    events: [
+      { id:101, type:'shift', title:'עבודה במשרד',            location:'תל אביב',         date:todayISO(0),  start:'09:00', end:'14:00' },
+      { id:102, type:'study', title:'הכנה למבחן דיני עונשין', location:'בית',             date:todayISO(0),  start:'19:00', end:'22:00' },
+      { id:103, type:'exam',  title:'מבחן: דיני עונשין',      location:'בניין הפקולטה',  date:todayISO(5),  start:'09:00', end:'12:00' },
+      { id:104, type:'shift', title:'עבודה במשרד',            location:'תל אביב',         date:todayISO(2),  start:'09:00', end:'14:00' },
+      { id:105, type:'shift', title:'עבודה במשרד',            location:'תל אביב',         date:todayISO(-1), start:'09:00', end:'14:00', completed:true },
+      { id:106, type:'study', title:'חזרה על פסיקה',          location:'ספרייה',          date:todayISO(3),  start:'13:00', end:'16:00' },
+    ],
+    courses: [
+      { id:201, name:'דיני עונשין', lecturer:'פרופ׳ ברק',  credits:4, examDate:todayISO(5),  assignmentsDone:2, assignmentsTotal:3, icon:'⚖️' },
+      { id:202, name:'דיני נזיקין', lecturer:'ד"ר רונן',   credits:3, examDate:todayISO(20), assignmentsDone:1, assignmentsTotal:4, icon:'📜' },
+    ],
+  },
+  ido: {
+    user: { name:'עידו אבני', role:'מתנדב מד"א', institution:'אוניברסיטת ת"א — סיעוד', workplace:'מד"א דן', hourlyRate:50 },
+    events: [
+      { id:301, type:'shift', title:'משמרת לילה',      location:'מוקד דן',          date:todayISO(0),  start:'23:00', end:'07:00' },
+      { id:302, type:'shift', title:'משמרת לילה',      location:'מוקד דן',          date:todayISO(2),  start:'23:00', end:'07:00' },
+      { id:303, type:'shift', title:'משמרת ערב',       location:'מוקד דן',          date:todayISO(4),  start:'16:00', end:'24:00' },
+      { id:304, type:'exam',  title:'מבחן: אנטומיה',   location:'הפקולטה לרפואה',  date:todayISO(6),  start:'09:00', end:'12:00' },
+      { id:305, type:'study', title:'תרגול אנטומיה',   location:'ספרייה',           date:todayISO(1),  start:'10:00', end:'13:00' },
+      { id:306, type:'study', title:'הכנה לקליניקה',  location:'בית',              date:todayISO(3),  start:'15:00', end:'17:00' },
+    ],
+    courses: [
+      { id:401, name:'אנטומיה',      lecturer:'פרופ׳ כספי', credits:5, examDate:todayISO(6),  assignmentsDone:8, assignmentsTotal:10, icon:'🫀' },
+      { id:402, name:'פרמקולוגיה',   lecturer:'ד"ר אסף',    credits:4, examDate:todayISO(18), assignmentsDone:3, assignmentsTotal:6,  icon:'💊' },
+      { id:403, name:'קליניקה I',    lecturer:'ד"ר נועה',   credits:3, examDate:todayISO(30), assignmentsDone:5, assignmentsTotal:8,  icon:'🏥' },
+    ],
+  },
+};
+
+const STORAGE_KEY = 'onboard_data_v4';
+
+const DEFAULT_DATA = {
+  persona: 'shahar',
+  ...JSON.parse(JSON.stringify(PERSONAS.shahar)),
+  settings: {
+    blockNightBeforeExam: true,
+    minRest: true,
+    conflictAlert: true,
+    googleSync: false,
+    studyMode: false,
+    aiSuggest: true,
+  },
+  goals: { studyHours: 18, workHours: 32, sleepHours: 8, restDays: 1 },
+  calendarMonth: new Date().toISOString().slice(0,7),
+};
+
+const Store = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      return Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), JSON.parse(raw));
+    } catch { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+  },
+  save(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); },
+  reset() { localStorage.removeItem(STORAGE_KEY); },
+};
+
+// ============================================================
+//  LABEL MAPS
+// ============================================================
+const SETTING_LABELS = {
+  blockNightBeforeExam: { title:'🚫 חסום משמרת לילה לפני מבחן', desc:'המערכת תזהיר 24 שעות לפני בחינה' },
+  minRest:              { title:'😴 מינימום 8 שעות מנוחה',       desc:'בין סיום משמרת לתחילת לימוד' },
+  conflictAlert:        { title:'⚠️ התראת התנגשויות בזמן אמת',   desc:'קבל הודעה לפני אישור משמרת בעייתית' },
+  googleSync:           { title:'📅 סנכרון Google Calendar',     desc:'סנכרון דו-כיווני אוטומטי' },
+  studyMode:            { title:'🔕 מצב לימוד (DND)',             desc:'השתק התראות בזמן חלון לימוד פעיל' },
+  aiSuggest:            { title:'🤖 הצעות AI אוטומטיות',         desc:'המערכת תציע חלונות לימוד אופטימליים' },
+};
+
+const GOAL_LABELS = {
+  studyHours: { title:'שעות לימוד שבועיות', icon:'📚', color:'var(--blue-500)' },
+  workHours:  { title:'שעות עבודה שבועיות', icon:'🚑', color:'var(--teal-500)' },
+  sleepHours: { title:'שעות שינה ביום',     icon:'😴', color:'var(--amber-500)' },
+  restDays:   { title:'ימי מנוחה בשבוע',    icon:'🌴', color:'var(--text-muted)' },
+};
+
+// ============================================================
+//  AUTH
+// ============================================================
+const Auth = {
+  mode: 'login',
+
+  switchTab(mode) {
+    this.mode = mode;
+    document.getElementById('auth-tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('auth-tab-signup').classList.toggle('active', mode === 'signup');
+    document.getElementById('auth-name-wrap').style.display = mode === 'signup' ? 'block' : 'none';
+    document.getElementById('auth-submit-btn').textContent = mode === 'signup' ? 'הרשם' : 'התחבר';
+    document.getElementById('auth-error').textContent = '';
+  },
+
+  showError(msg) { document.getElementById('auth-error').textContent = msg; },
+
+  async submit() {
+    if (!sb) {
+      this.showError('⚠️ לא הוגדר מפתח Supabase (SUPABASE_ANON_KEY) בקובץ index.html. ראה supabase/מדריך_supabase_onboard.md סעיף 8.');
+      return;
+    }
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    const fullName = document.getElementById('auth-name').value.trim();
+    if (!email || !password) { this.showError('נא להזין אימייל וסיסמה'); return; }
+
+    const btn = document.getElementById('auth-submit-btn');
+    btn.disabled = true;
+    this.showError('');
+
+    try {
+      if (this.mode === 'signup') {
+        const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+        if (error) throw error;
+        this.showError('נרשמת בהצלחה! אם נדרש אימות אימייל — בדוק את תיבת הדואר שלך, אחרת מתחברים אוטומטית.');
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+      // onAuthStateChange יטפל בטעינת האפליקציה
+    } catch (err) {
+      this.showError(err.message || 'שגיאה בהתחברות');
+    } finally {
+      btn.disabled = false;
+    }
+  },
+
+  async init() {
+    if (!sb) {
+      this.showError('⚠️ לא הוגדר מפתח Supabase (SUPABASE_ANON_KEY) בקובץ index.html. ראה supabase/מדריך_supabase_onboard.md סעיף 8.');
+      return;
+    }
+    sb.auth.onAuthStateChange((event, session) => {
+      if (session && session.user) {
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('app-wrapper').classList.remove('app-hidden');
+        App.boot(session.user);
+      } else {
+        document.getElementById('authScreen').style.display = 'flex';
+        document.getElementById('app-wrapper').classList.add('app-hidden');
+      }
+    });
+  },
+};
+
+// ============================================================
+//  APP
+// ============================================================
+const App = {
+  data: Store.load(),
+  currentScreen: 'dashboard',
+  currentEventType: 'shift',
+  selectedDay: todayISO(0),
+  userId: null,
+  workplaces: [],
+  assignmentsByCourse: {},
+
+  // ── Save & Render ──────────────────────────────────────────
+  save() { Store.save(this.data); this.renderAll(); },
+
+  // ── AUTH / SUPABASE BOOT ──────────────────────────────────
+  async boot(user) {
+    this.userId = user.id;
+    this.userEmail = user.email;
+    this.showToast('טוען נתונים מהשרת...');
+    await this.loadFromSupabase();
+    this.showToast('ON BOARD — מחובר ל-Supabase ✓', 'success');
+  },
+
+  async logout() {
+    if (!confirm('להתנתק מהחשבון?')) return;
+    await sb.auth.signOut();
+    this.userId = null;
+  },
+
+  async loadFromSupabase() {
+    if (!sb || !this.userId) return;
+    try {
+      const uid = this.userId;
+      const [profileRes, workplacesRes, coursesRes, examsRes, shiftsRes, studyRes, assignmentsRes] = await Promise.all([
+        sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+        sb.from('workplaces').select('*').eq('user_id', uid).eq('is_active', true),
+        sb.from('courses').select('*').eq('user_id', uid).eq('is_active', true),
+        sb.from('exams').select('*').eq('user_id', uid),
+        sb.from('shifts').select('*').eq('user_id', uid),
+        sb.from('study_sessions').select('*').eq('user_id', uid),
+        sb.from('assignments').select('*').eq('user_id', uid),
+      ]);
+
+      const profile = profileRes.data || {};
+      this.workplaces = workplacesRes.data || [];
+      const courses = coursesRes.data || [];
+      const exams = examsRes.data || [];
+      const shifts = shiftsRes.data || [];
+      const studySessions = studyRes.data || [];
+      const assignments = assignmentsRes.data || [];
+
+      // assignments per course
+      this.assignmentsByCourse = {};
+      assignments.forEach(a => {
+        if (!a.course_id) return;
+        (this.assignmentsByCourse[a.course_id] ||= []).push(a);
+      });
+
+      const splitDT = (iso) => {
+        const d = new Date(iso);
+        const date = d.toISOString().slice(0,10);
+        const time = d.toTimeString().slice(0,5);
+        return { date, time };
+      };
+
+      const events = [];
+      shifts.forEach(s => {
+        const st = splitDT(s.start_datetime), en = splitDT(s.end_datetime);
+        const wp = this.workplaces.find(w => w.id === s.workplace_id);
+        events.push({ id: s.id, _table: 'shifts', type: 'shift', title: s.shift_type || (wp ? wp.name : 'משמרת'), location: s.notes || (wp ? wp.name : ''), date: st.date, start: st.time, end: en.time, completed: s.status === 'completed' });
+      });
+      studySessions.forEach(ss => {
+        const st = splitDT(ss.start_datetime), en = splitDT(ss.end_datetime);
+        events.push({ id: ss.id, _table: 'study_sessions', type: 'study', title: ss.topic || 'לימודים', location: '', date: st.date, start: st.time, end: en.time, completed: !!ss.is_completed, _courseId: ss.course_id });
+      });
+      exams.forEach(ex => {
+        const start = (ex.start_time || '09:00').slice(0,5);
+        const dur = ex.duration_minutes || 120;
+        const [h,m] = start.split(':').map(Number);
+        const endMin = h*60 + m + dur;
+        const end = `${String(Math.floor(endMin/60)%24).padStart(2,'0')}:${String(endMin%60).padStart(2,'0')}`;
+        events.push({ id: ex.id, _table: 'exams', type: 'exam', title: ex.title, location: ex.location || '', date: ex.exam_date, start, end, completed: !!ex.is_completed, _courseId: ex.course_id });
+      });
+
+      const courseIcons = ['📖','📘','📙','📕','📗','📓'];
+      const coursesUi = courses.map((c, i) => {
+        const courseExams = exams.filter(e => e.course_id === c.id);
+        const upcoming = courseExams.filter(e => new Date(e.exam_date) >= new Date()).sort((a,b)=>a.exam_date.localeCompare(b.exam_date));
+        const examDate = (upcoming[0] || courseExams[0])?.exam_date || todayISO(30);
+        const aList = this.assignmentsByCourse[c.id] || [];
+        return {
+          id: c.id, name: c.name, lecturer: c.lecturer_name || 'לא הוגדר', credits: c.credits || 3,
+          examDate, assignmentsDone: aList.filter(a => a.is_completed).length, assignmentsTotal: aList.length,
+          icon: courseIcons[i % courseIcons.length],
+        };
+      });
+
+      this.data.user = {
+        name: profile.full_name || this.userEmail || 'משתמש',
+        role: profile.role_at_work || '',
+        institution: profile.academic_institution || '',
+        workplace: this.workplaces[0]?.name || '',
+        hourlyRate: this.workplaces[0]?.base_hourly_rate || 50,
+      };
+      this.data.events = events;
+      this.data.courses = coursesUi;
+      Store.save(this.data);
+      this.renderAll();
+    } catch (err) {
+      console.error(err);
+      this.showToast('שגיאה בטעינת נתונים מהשרת: ' + (err.message || err), 'error');
+    }
+  },
+
+  // ── Workplace helper ──────────────────────────────────────
+  async getOrCreateWorkplaceId(name) {
+    const clean = (name || 'מקום עבודה').trim() || 'מקום עבודה';
+    const existing = this.workplaces.find(w => w.name === clean);
+    if (existing) return existing.id;
+    const { data, error } = await sb.from('workplaces').insert({ user_id: this.userId, name: clean }).select().single();
+    if (error) throw error;
+    this.workplaces.push(data);
+    return data.id;
+  },
+
+  navigate(screen) {
+    this.currentScreen = screen;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screen).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.querySelector(`.nav-item[data-screen="${screen}"]`)?.classList.add('active');
+
+    const titles = {
+      dashboard: ['דף הבית',         'תמונת מצב חי • הנתונים נשמרים אוטומטית'],
+      calendar:  ['יומן',             'תצוגה חודשית של משמרות, לימודים ומבחנים'],
+      shifts:    ['משמרות',           'היסטוריה ופירוט שעות עבודה'],
+      courses:   ['קורסים ומבחנים',  'קורסים פעילים בסמסטר'],
+      analytics: ['תובנות AI',        'ניתוח חכם של הביצועים שלך'],
+      settings:  ['הגדרות',          'הגדר את הכללים שאיתם המערכת תעבוד'],
+    };
+    document.getElementById('page-title').textContent = titles[screen][0];
+    document.getElementById('page-sub').textContent = titles[screen][1];
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.renderAll();
+  },
+
+  showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  },
+
+  // ── Stats ──────────────────────────────────────────────────
+  hoursOf(e) {
+    const [sH, sM] = e.start.split(':').map(Number);
+    const [eH, eM] = e.end.split(':').map(Number);
+    let d = (eH * 60 + eM) - (sH * 60 + sM);
+    if (d < 0) d += 24 * 60;
+    return d / 60;
+  },
+
+  computeStats() {
+    const ev = this.data.events;
+    const now = new Date();
+    const wkStart = new Date(now); wkStart.setDate(now.getDate() - 7);
+    const wkEnd   = new Date(now); wkEnd.setDate(now.getDate() + 7);
+    const week = ev.filter(e => { const d = new Date(e.date); return d >= wkStart && d <= wkEnd; });
+
+    const workHours  = week.filter(e => e.type === 'shift').reduce((s,e) => s + this.hoursOf(e), 0);
+    const studyHours = week.filter(e => e.type === 'study').reduce((s,e) => s + this.hoursOf(e), 0);
+    const examsCount = week.filter(e => e.type === 'exam').length;
+    const salary     = Math.round(workHours * (this.data.user.hourlyRate || 50));
+
+    const goal  = this.data.goals;
+    const wL    = Math.min(workHours / goal.workHours, 1.5);
+    const sD    = Math.max(0, 1 - studyHours / goal.studyHours);
+    const eP    = Math.min(examsCount * 0.3, 1);
+    const ns    = week.filter(e => e.type === 'shift' && parseInt(e.start) >= 22).length;
+    const stress = Math.min(100, Math.round(wL * 25 + sD * 25 + eP * 30 + ns * 15));
+    const balance = Math.max(0, Math.min(100, Math.round(100 - stress * 0.7 - sD * 30)));
+
+    return { workHours, studyHours, examsCount, salary, stress, balance, weekEvents: week, totalEvents: ev.length };
+  },
+
+  // ── Render All ────────────────────────────────────────────
+  renderAll() {
+    this.renderUserCard();
+    this.renderDashboard();
+    this.renderCalendar();
+    this.renderShifts();
+    this.renderCourses();
+    this.renderAnalytics();
+    this.renderSettings();
+  },
+
+  renderUserCard() {
+    const u = this.data.user;
+    const init = (u.name || '?')[0];
+    document.getElementById('user-avatar').textContent = init;
+    document.getElementById('user-name').textContent = u.name;
+    document.getElementById('user-role').textContent = `${u.role}${u.workplace ? ' / ' + u.workplace : ''}`;
+  },
+
+  // ── DASHBOARD ────────────────────────────────────────────
+  renderDashboard() {
+    const s = this.computeStats();
+
+    // KPIs
+    document.getElementById('kpi-work-hours').innerHTML = `${Math.round(s.workHours)}<span>h</span>`;
+    document.getElementById('kpi-study-hours').innerHTML = `${Math.round(s.studyHours)}<span>h</span>`;
+    document.getElementById('kpi-salary').textContent = '₪' + s.salary.toLocaleString('he-IL');
+    document.getElementById('kpi-balance').innerHTML = `${s.balance}<span>/100</span>`;
+    document.getElementById('kpi-work-trend').className = 'kpi-trend ' + (s.workHours > this.data.goals.workHours ? 'trend-down' : 'trend-ok');
+    document.getElementById('kpi-work-trend').textContent = s.workHours > this.data.goals.workHours ? '⚠ מעל היעד' : `יעד: ${this.data.goals.workHours}ש׳`;
+    document.getElementById('kpi-study-trend').className = 'kpi-trend ' + (s.studyHours >= this.data.goals.studyHours ? 'trend-up' : 'trend-down');
+    document.getElementById('kpi-study-trend').textContent = s.studyHours < this.data.goals.studyHours ? `↓ ${this.data.goals.studyHours - Math.round(s.studyHours)}ש׳ מהיעד` : '↑ עומד ביעד';
+    document.getElementById('kpi-salary-info').textContent = `${s.weekEvents.filter(e=>e.type==='shift').length} משמרות מתוכננות`;
+    document.getElementById('kpi-balance-label').className = 'kpi-trend ' + (s.balance >= 70 ? 'trend-up' : s.balance >= 45 ? 'trend-ok' : 'trend-down');
+    document.getElementById('kpi-balance-label').textContent = s.balance >= 75 ? '✓ מצוין' : s.balance >= 50 ? 'בינוני' : '⚠ נמוך';
+
+    // Stress ring
+    const color = s.stress > 70 ? 'var(--red-500)' : s.stress > 45 ? 'var(--amber-500)' : 'var(--teal-500)';
+    document.getElementById('stress-ring').style.background = `conic-gradient(${color} 0% ${s.stress}%, var(--navy-700) ${s.stress}% 100%)`;
+    document.getElementById('stress-pct').textContent = s.stress + '%';
+    document.getElementById('stress-pct').style.color = color;
+    const sc = document.getElementById('stress-chip');
+    sc.className = 'chip ' + (s.stress > 70 ? 'chip-red' : s.stress > 45 ? 'chip-amber' : 'chip-teal');
+    sc.textContent = s.stress > 70 ? '⚠ גבוה' : s.stress > 45 ? 'בינוני' : '✓ תקין';
+
+    document.getElementById('stress-list').innerHTML = `
+      <div class="flex items-center gap-2" style="font-size:12px;color:var(--text-secondary)"><span style="width:8px;height:8px;border-radius:50%;background:var(--red-500);display:inline-block"></span>${s.examsCount} מבחנים בשבוע</div>
+      <div class="flex items-center gap-2" style="font-size:12px;color:var(--text-secondary)"><span style="width:8px;height:8px;border-radius:50%;background:var(--amber-500);display:inline-block"></span>${s.weekEvents.filter(e=>e.type==='shift').length} משמרות</div>
+      <div class="flex items-center gap-2" style="font-size:12px;color:var(--text-secondary)"><span style="width:8px;height:8px;border-radius:50%;background:var(--teal-500);display:inline-block"></span>${Math.round(s.studyHours)}ש׳ לימוד</div>
+      <div class="flex items-center gap-2" style="font-size:12px;color:var(--text-secondary)"><span style="width:8px;height:8px;border-radius:50%;background:var(--blue-400);display:inline-block"></span>${s.totalEvents} אירועים סה"כ</div>
+    `;
+
+    const tipBox = document.getElementById('stress-tip');
+    const tipText = document.getElementById('stress-tip-text');
+    if (s.stress > 70) {
+      tipBox.style.background = 'var(--red-100)'; tipBox.style.borderColor = 'rgba(255,92,114,.3)';
+      tipText.innerHTML = '<b style="color:var(--red-500)">המלצת AI:</b> העומס גבוה — שקול להוריד משמרת אחת השבוע.';
+    } else if (s.stress > 45) {
+      tipBox.style.background = 'var(--amber-100)'; tipBox.style.borderColor = 'rgba(255,181,71,.3)';
+      tipText.innerHTML = '<b style="color:var(--amber-500)">המלצת AI:</b> עומס בינוני — שמור על שעות שינה.';
+    } else {
+      tipBox.style.background = 'var(--teal-100)'; tipBox.style.borderColor = 'rgba(0,212,170,.3)';
+      tipText.innerHTML = '<b style="color:var(--teal-500)">המלצת AI:</b> כל הכבוד! הלוז שלך מאוזן יפה.';
+    }
+
+    // AI Insights mini cards
+    const insights = this.generateInsights();
+    document.getElementById('ai-insights').innerHTML = insights.map(i => `
+      <div style="background:var(--glass-bg);border:1px solid var(--border-glass);border-radius:14px;padding:16px">
+        <div style="font-size:22px;margin-bottom:8px">${i.icon}</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px">${i.title}</div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.5">${i.text}</div>
+      </div>
+    `).join('');
+
+    // Upcoming events
+    const upcoming = this.data.events
+      .filter(e => new Date(e.date + 'T' + e.start) >= new Date(Date.now() - 60 * 60 * 1000))
+      .sort((a,b) => new Date(a.date + 'T' + a.start) - new Date(b.date + 'T' + b.start))
+      .slice(0, 5);
+    document.getElementById('upcoming-events').innerHTML = upcoming.length === 0
+      ? `<div class="empty-state"><div class="empty-state-icon">📅</div><div class="empty-state-title">אין אירועים קרובים</div><div class="empty-state-text">הוסף את האירוע הראשון שלך</div><button class="btn btn-primary btn-sm" onclick="App.openAddModal()">+ הוסף אירוע</button></div>`
+      : upcoming.map(e => this.renderEventRow(e)).join('');
+
+    // Goals
+    document.getElementById('goals-progress').innerHTML = [
+      { label:'שעות לימוד', current:s.studyHours, goal:this.data.goals.studyHours, fillClass:'fill-blue' },
+      { label:'שעות עבודה', current:s.workHours,  goal:this.data.goals.workHours,  fillClass:'fill-teal' },
+    ].map(g => {
+      const pct = Math.min(100, (g.current / g.goal) * 100);
+      return `<div class="goal-row">
+        <div class="goal-row-header"><span class="goal-label">${g.label}</span><span class="goal-vals"><span class="goal-current">${Math.round(g.current)}</span><span class="goal-max">/${g.goal}ש׳</span></span></div>
+        <div class="progress-track"><div class="progress-fill ${g.fillClass}" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+
+    // Hours bar chart
+    const dayHours = [0,0,0,0,0,0,0];
+    s.weekEvents.filter(e => e.type === 'shift').forEach(e => {
+      const day = new Date(e.date).getDay();
+      dayHours[day] += this.hoursOf(e);
+    });
+    const maxH = Math.max(...dayHours, 1);
+    const dayNames = ['א','ב','ג','ד','ה','ו','ש'];
+    document.getElementById('hours-bars').innerHTML = dayHours.map((h,i) => {
+      const pct = (h / maxH) * 100;
+      const isMax = h === maxH && h > 0;
+      return `<div class="bar-col">
+        <div class="bar-fill ${isMax?'active':''}" style="height:${pct}%" title="${h.toFixed(1)} שעות"></div>
+        <div class="bar-lbl" style="${isMax?'color:var(--blue-400);font-weight:700':''}">יום ${dayNames[i]}'</div>
+      </div>`;
+    }).join('');
+    document.getElementById('hours-summary').textContent = `סך הכל: ${Math.round(s.workHours)} שעות • צפי שכר: ₪${s.salary.toLocaleString('he-IL')}`;
+
+    // Events breakdown
+    const types = { shift:0, study:0, exam:0 };
+    this.data.events.forEach(e => types[e.type]++);
+    const total = types.shift + types.study + types.exam || 1;
+    document.getElementById('events-breakdown').innerHTML = [
+      { label:'🚑 משמרות',        count:types.shift, color:'var(--blue-500)',  fillClass:'fill-blue' },
+      { label:'📚 לימודים',       count:types.study, color:'var(--teal-500)',  fillClass:'fill-teal' },
+      { label:'📝 מבחנים/מטלות', count:types.exam,  color:'var(--amber-500)', fillClass:'fill-amber' },
+    ].map(t => {
+      const pct = (t.count / total) * 100;
+      return `<div style="margin-bottom:14px">
+        <div class="flex items-center justify-between" style="font-size:13px;margin-bottom:6px">
+          <span>${t.label}</span>
+          <span style="font-weight:700;color:${t.color}">${t.count}</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill ${t.fillClass}" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('') + `<div class="divider"></div><div class="flex justify-between text-sm"><span class="text-muted">סך אירועים</span><b style="color:var(--blue-400)">${total}</b></div>`;
+  },
+
+  generateInsights() {
+    const s = this.computeStats();
+    const out = [];
+    if (s.examsCount > 0) out.push({ icon:'📝', title:`${s.examsCount} מבחנים השבוע`, text:'שריין זמן הכנה מסודר לכל מבחן.' });
+    if (s.studyHours < this.data.goals.studyHours * 0.7) out.push({ icon:'📉', title:'חוסר בשעות לימוד', text:`מתוכנן ${Math.round(s.studyHours)} מתוך ${this.data.goals.studyHours} שעות.` });
+    if (s.workHours > this.data.goals.workHours * 1.1) out.push({ icon:'💪', title:'מעל יעד העבודה', text:`עברת את יעד ${this.data.goals.workHours} שעות.` });
+    out.push({ icon:'⚡', title:'חלון אנרגיה מומלץ', text:'14:00–17:00 — שיא הריכוז לפי מחקרים.' });
+    return out.slice(0, 3);
+  },
+
+  // ── CALENDAR ─────────────────────────────────────────────
+  renderCalendar() {
+    const [y, m] = this.data.calendarMonth.split('-').map(Number);
+    const firstDate = new Date(y, m - 1, 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const firstDay = firstDate.getDay();
+    const todayKey = todayISO(0);
+
+    document.getElementById('cal-month').textContent = firstDate.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+
+    let html = '';
+    for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell muted"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dk = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dayEvs = this.data.events.filter(e => e.date === dk);
+      const isToday = dk === todayKey;
+      const isSel = dk === this.selectedDay;
+      const cls = `cal-cell${isToday ? ' today' : ''}${isSel ? ' selected' : ''}`;
+      const tags = dayEvs.slice(0, 3).map(e => `<div class="cal-event-tag ${e.type}">${e.start} ${e.title.slice(0,12)}</div>`).join('');
+      const more = dayEvs.length > 3 ? `<div class="cal-event-tag" style="background:var(--glass-bg);color:var(--text-muted)">+${dayEvs.length-3}</div>` : '';
+      html += `<div class="${cls}" onclick="App.viewDay('${dk}')"><span class="cal-day-num">${d}</span>${tags}${more}</div>`;
+    }
+    document.getElementById('cal-grid').innerHTML = html;
+
+    this.viewDay(this.selectedDay);
+
+    // Month stats
+    const prefix = `${y}-${String(m).padStart(2,'0')}`;
+    const monthEvs = this.data.events.filter(e => e.date.startsWith(prefix));
+    const mShifts = monthEvs.filter(e => e.type === 'shift');
+    const mStudy  = monthEvs.filter(e => e.type === 'study');
+    const mExams  = monthEvs.filter(e => e.type === 'exam');
+    const mWorkH  = mShifts.reduce((s,e) => s + this.hoursOf(e), 0);
+    const mStudyH = mStudy.reduce((s,e) => s + this.hoursOf(e), 0);
+    const mSalary = mWorkH * (this.data.user.hourlyRate || 50);
+
+    document.getElementById('month-stats').innerHTML = `
+      <div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--border-glass)"><span class="text-muted">סך משמרות</span><b>${mShifts.length}</b></div>
+      <div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--border-glass)"><span class="text-muted">שעות עבודה</span><b>${mWorkH.toFixed(0)}ש׳</b></div>
+      <div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--border-glass)"><span class="text-muted">שעות לימוד</span><b>${mStudyH.toFixed(0)}ש׳</b></div>
+      <div class="flex justify-between" style="padding:8px 0;border-bottom:1px solid var(--border-glass)"><span class="text-muted">מבחנים</span><b>${mExams.length}</b></div>
+      <div class="flex justify-between" style="padding:8px 0;color:var(--teal-500)"><span>צפי שכר</span><b>₪${mSalary.toLocaleString('he-IL')}</b></div>
+    `;
+  },
+
+  viewDay(dk) {
+    this.selectedDay = dk;
+    const evs = this.data.events.filter(e => e.date === dk).sort((a,b) => a.start.localeCompare(b.start));
+    document.getElementById('day-detail-title').textContent = `📌 ${new Date(dk).toLocaleDateString('he-IL')} (${this.formatDate(dk)})`;
+    document.getElementById('day-detail-list').innerHTML = evs.length === 0
+      ? `<div class="empty-state" style="padding:24px"><div class="empty-state-icon" style="font-size:32px">📭</div><div class="text-sm text-muted">אין אירועים ביום זה</div><button class="btn btn-primary btn-sm mt-3" onclick="App.openAddModal(null,'${dk}')">+ הוסף</button></div>`
+      : evs.map(e => this.renderEventRow(e)).join('');
+
+    // Re-highlight selected cell
+    document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected'));
+    const allCells = document.querySelectorAll('.cal-cell:not(.muted)');
+    const [,, dd] = dk.split('-');
+    const cell = allCells[parseInt(dd) - 1];
+    if (cell) cell.classList.add('selected');
+  },
+
+  changeMonth(delta) {
+    const [y, m] = this.data.calendarMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    this.data.calendarMonth = d.toISOString().slice(0, 7);
+    this.save();
+  },
+  goToday() {
+    this.data.calendarMonth = new Date().toISOString().slice(0, 7);
+    this.selectedDay = todayISO(0);
+    this.save();
+  },
+
+  // ── SHIFTS ───────────────────────────────────────────────
+  renderShifts() {
+    const shifts = this.data.events.filter(e => e.type === 'shift').sort((a,b) => b.date.localeCompare(a.date));
+    const totalH  = shifts.reduce((s,e) => s + this.hoursOf(e), 0);
+    const salary  = totalH * (this.data.user.hourlyRate || 50);
+    const nights  = shifts.filter(e => parseInt(e.start) >= 22).length;
+    const done    = shifts.filter(e => e.completed || new Date(e.date) < new Date(todayISO(0))).length;
+
+    document.getElementById('shifts-kpis').innerHTML = `
+      <div class="card kpi-card card-gradient-blue"><div class="kpi-icon">📋</div><div class="kpi-val">${shifts.length}</div><div class="kpi-label">סך משמרות</div><div class="kpi-trend trend-ok">${done} הושלמו</div></div>
+      <div class="card kpi-card card-gradient-teal"><div class="kpi-icon">⏱️</div><div class="kpi-val">${totalH.toFixed(0)}<span>h</span></div><div class="kpi-label">סך שעות</div></div>
+      <div class="card kpi-card card-gradient-amber"><div class="kpi-icon">💰</div><div class="kpi-val">₪${Math.round(salary).toLocaleString('he-IL')}</div><div class="kpi-label">צפי שכר כולל</div></div>
+      <div class="card kpi-card"><div class="kpi-icon">🌙</div><div class="kpi-val" style="color:var(--amber-500)">${nights}</div><div class="kpi-label">משמרות לילה</div></div>
+    `;
+
+    if (shifts.length === 0) {
+      document.getElementById('shifts-tbody').innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-state-icon">🚑</div><div class="empty-state-title">אין משמרות עדיין</div><button class="btn btn-primary btn-sm" onclick="App.openAddModal('shift')">הוסף משמרת ראשונה</button></div></td></tr>`;
+      return;
+    }
+
+    document.getElementById('shifts-tbody').innerHTML = shifts.map(e => {
+      const h = this.hoursOf(e);
+      const pay = Math.round(h * (this.data.user.hourlyRate || 50));
+      const isNight = parseInt(e.start) >= 22;
+      const isPast = new Date(e.date) < new Date(todayISO(0));
+      const status = isPast || e.completed ? 'הושלם' : 'מתוכנן';
+      return `<tr>
+        <td style="font-weight:600">${this.formatDate(e.date)}</td>
+        <td><span class="chip ${isNight?'chip-amber':'chip-blue'}">${isNight?'🌙 לילה':'☀️ יום'}</span></td>
+        <td>${e.start} – ${e.end} (${h.toFixed(0)}ש׳)</td>
+        <td style="color:var(--text-muted)">${e.location || '—'}</td>
+        <td style="font-weight:700;color:var(--teal-500)">₪${pay.toLocaleString('he-IL')}</td>
+        <td><span class="chip ${status==='הושלם'?'chip-teal':'chip-blue'}">${status}</span></td>
+        <td><button class="btn btn-sm" style="color:var(--red-500);padding:4px 8px" onclick="App.deleteEvent('${e.id}')">🗑</button></td>
+      </tr>`;
+    }).join('');
+  },
+
+  // ── COURSES ──────────────────────────────────────────────
+  renderCourses() {
+    const courses = this.data.courses || [];
+    let html = courses.map(c => {
+      const daysLeft = Math.ceil((new Date(c.examDate) - new Date()) / 86400000);
+      const examLabel = daysLeft < 0 ? 'הסתיים' : daysLeft === 0 ? 'היום! 🔥' : `בעוד ${daysLeft} ימים`;
+      const cntClass = daysLeft <= 5 && daysLeft >= 0 ? 'urgent' : daysLeft <= 14 && daysLeft >= 0 ? 'soon' : 'upcoming';
+      const progress = c.assignmentsTotal > 0 ? (c.assignmentsDone / c.assignmentsTotal) * 100 : 0;
+      const fillCls = progress >= 100 ? 'fill-teal' : progress >= 60 ? 'fill-blue' : 'fill-amber';
+      return `<div class="card course-card">
+        <div class="course-card-header">
+          <div>
+            <div class="course-name">${c.name}</div>
+            <div class="course-sub">${c.lecturer} • ${c.credits} נ"ז</div>
+          </div>
+          <div class="course-icon">${c.icon}</div>
+        </div>
+        <div style="background:var(--glass-bg);border-radius:10px;padding:12px;margin-bottom:14px">
+          <div class="flex justify-between text-xs text-muted mb-1"><span>מבחן סופי</span></div>
+          <div class="countdown ${cntClass}">${examLabel}</div>
+        </div>
+        <div class="course-stats">
+          <span class="course-stat-label">מטלות</span>
+          <span class="course-stat-val">${c.assignmentsDone}/${c.assignmentsTotal}${progress>=100?' ✓':''}</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill ${fillCls}" style="width:${progress}%"></div></div>
+        <div class="flex gap-2 mt-4">
+          <button class="btn btn-glass btn-sm" style="flex:1" onclick="App.completeAssignment('${c.id}')">✓ סמן מטלה</button>
+          <button class="btn btn-sm" style="color:var(--red-500);padding:7px 10px;background:var(--red-100);border-radius:8px;font-size:14px" onclick="App.removeCourse('${c.id}')">🗑</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Add course button
+    html += `<div class="card" style="padding:22px;border:1.5px dashed var(--border-glass-strong);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;transition:var(--transition);min-height:220px" onclick="App.addCoursePrompt()" onmouseenter="this.style.borderColor='rgba(79,110,247,.5)'" onmouseleave="this.style.borderColor='var(--border-glass-strong)'">
+      <div style="font-size:40px;margin-bottom:12px">📤</div>
+      <div style="font-size:15px;font-weight:700;margin-bottom:6px">הוסף קורס חדש</div>
+      <div class="text-xs text-muted" style="margin-bottom:14px">המערכת תייצר התראות אוטומטית</div>
+      <button class="btn btn-primary btn-sm">+ הוסף קורס</button>
+    </div>`;
+
+    document.getElementById('courses-grid').innerHTML = html;
+  },
+
+  async addCoursePrompt() {
+    if (!sb || !this.userId) { this.showToast('לא מחובר ל-Supabase', 'error'); return; }
+    const name = prompt('שם הקורס:'); if (!name) return;
+    const lecturer = prompt('שם המרצה:') || null;
+    const credits = parseInt(prompt('נקודות זיכוי:', '3')) || 3;
+    try {
+      const { error } = await sb.from('courses').insert({ user_id: this.userId, name, lecturer_name: lecturer, credits, is_active: true });
+      if (error) throw error;
+      this.showToast('הקורס נוסף ✓', 'success');
+      await this.loadFromSupabase();
+    } catch (err) {
+      this.showToast('שגיאה בהוספת קורס: ' + (err.message || err), 'error');
+    }
+  },
+  async completeAssignment(id) {
+    const list = (this.assignmentsByCourse[id] || []).filter(a => !a.is_completed);
+    if (list.length === 0) {
+      this.showToast('אין מטלות פתוחות לקורס זה ב-Supabase', 'error');
+      return;
+    }
+    try {
+      const { error } = await sb.from('assignments').update({ is_completed: true }).eq('id', list[0].id);
+      if (error) throw error;
+      this.showToast('מטלה הושלמה! ✓', 'success');
+      await this.loadFromSupabase();
+    } catch (err) {
+      this.showToast('שגיאה: ' + (err.message || err), 'error');
+    }
+  },
+  async removeCourse(id) {
+    if (!confirm('להסיר את הקורס? כל המבחנים/מטלות/שיעורי הלימוד המשויכים יימחקו גם הם.')) return;
+    try {
+      const { error } = await sb.from('courses').delete().eq('id', id);
+      if (error) throw error;
+      this.showToast('הקורס הוסר', 'error');
+      await this.loadFromSupabase();
+    } catch (err) {
+      this.showToast('שגיאה במחיקה: ' + (err.message || err), 'error');
+    }
+  },
+
+  // ── ANALYTICS ────────────────────────────────────────────
+  renderAnalytics() {
+    const s = this.computeStats();
+    document.getElementById('ana-balance').innerHTML = `${s.balance}<span>/100</span>`;
+    document.getElementById('ana-balance-bar').style.width = s.balance + '%';
+    document.getElementById('ana-events').textContent = this.data.events.length;
+    document.getElementById('ana-events-info').textContent = `מתוכם ${s.weekEvents.length} השבוע`;
+    document.getElementById('ana-work').innerHTML = `${Math.round(s.workHours)}<span>ש׳</span>`;
+    document.getElementById('ana-work-info').textContent = `שכר צפוי: ₪${s.salary.toLocaleString('he-IL')}`;
+
+    // Pie chart
+    const allH = { shift:0, study:0, exam:0 };
+    this.data.events.forEach(e => { allH[e.type] = (allH[e.type]||0) + this.hoursOf(e); });
+    const total = allH.shift + allH.study + allH.exam || 1;
+    const slices = [
+      { label:'שעות עבודה', value:allH.shift, color:'#4F6EF7' },
+      { label:'שעות לימוד', value:allH.study, color:'#00D4AA' },
+      { label:'מבחנים/מטלות', value:allH.exam, color:'#FFB547' },
+    ];
+    let cum = 0;
+    let pieHtml = '<circle cx="100" cy="100" r="82" fill="rgba(255,255,255,.04)"/>';
+    slices.forEach(sl => {
+      if (!sl.value) return;
+      const s0 = cum, s1 = cum + (sl.value / total) * 360; cum = s1;
+      const a0 = (s0 - 90) * Math.PI / 180, a1 = (s1 - 90) * Math.PI / 180;
+      const x1 = 100 + 82 * Math.cos(a0), y1 = 100 + 82 * Math.sin(a0);
+      const x2 = 100 + 82 * Math.cos(a1), y2 = 100 + 82 * Math.sin(a1);
+      const large = s1 - s0 > 180 ? 1 : 0;
+      pieHtml += `<path d="M 100,100 L ${x1},${y1} A 82,82 0 ${large} 1 ${x2},${y2} Z" fill="${sl.color}" opacity=".85"/>`;
+    });
+    pieHtml += `<circle cx="100" cy="100" r="52" fill="var(--navy-800)"/>`;
+    pieHtml += `<text x="100" y="96" text-anchor="middle" font-size="20" font-weight="800" fill="#F0F4FF" font-family="Heebo">${total.toFixed(0)}</text>`;
+    pieHtml += `<text x="100" y="112" text-anchor="middle" font-size="10" fill="#6B7A9A" font-family="Inter">שעות סה"כ</text>`;
+    document.getElementById('ana-pie').innerHTML = pieHtml;
+    document.getElementById('ana-pie-info').textContent = `סך הכל ${total.toFixed(0)} שעות מתוכננות`;
+    document.getElementById('ana-pie-legend').innerHTML = slices.map(sl => `
+      <div class="pie-legend-item">
+        <div class="flex items-center gap-2"><div class="pie-legend-dot" style="background:${sl.color}"></div><span style="font-size:13px;font-weight:600">${sl.label}</span></div>
+        <div style="text-align:left"><div style="font-size:14px;font-weight:700">${sl.value.toFixed(0)}ש׳</div><div style="font-size:11px;color:var(--text-muted)">${total>0?((sl.value/total)*100).toFixed(0):0}%</div></div>
+      </div>
+    `).join('');
+
+    // Week goals comparison
+    document.getElementById('ana-week-goals').innerHTML = [
+      { label:'שעות לימוד', current:s.studyHours, goal:this.data.goals.studyHours, icon:'📚', fill:'fill-blue' },
+      { label:'שעות עבודה', current:s.workHours,  goal:this.data.goals.workHours,  icon:'🚑', fill:'fill-teal' },
+    ].map(g => {
+      const pct = Math.min(100, (g.current / g.goal) * 100);
+      const ok = g.current >= g.goal;
+      return `<div>
+        <div class="flex items-center justify-between" style="font-size:13px;margin-bottom:8px">
+          <span>${g.icon} ${g.label}</span>
+          <span style="font-weight:700;color:${ok?'var(--teal-500)':'var(--amber-500)'}">${Math.round(g.current)}/${g.goal}</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill ${g.fill}" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+
+    // Insights
+    document.getElementById('ana-insights').innerHTML = this.generateDeepInsights().map(i => `
+      <div class="insight-card" style="border-right:3px solid ${i.color}">
+        <div class="insight-icon">${i.icon}</div>
+        <div><div class="insight-title">${i.title}</div><div class="insight-text">${i.text}</div></div>
+      </div>
+    `).join('');
+  },
+
+  generateDeepInsights() {
+    const s = this.computeStats();
+    const out = [];
+    const nightShifts = this.data.events.filter(e => e.type==='shift' && parseInt(e.start)>=22);
+    const nextExam = this.data.events.find(e => e.type==='exam' && new Date(e.date) >= new Date());
+    if (nextExam && nightShifts.some(ns => Math.abs(new Date(ns.date)-new Date(nextExam.date)) < 2*86400000)) {
+      out.push({ icon:'⚠️', color:'var(--red-500)', title:'משמרת לילה לפני מבחן', text:`זוהתה משמרת לילה קרובה למבחן "${nextExam.title}" — מומלץ לבטל.` });
+    }
+    if (s.studyHours < this.data.goals.studyHours * 0.7) {
+      out.push({ icon:'📉', color:'var(--amber-500)', title:'חוסר בשעות לימוד', text:`למדת רק ${Math.round(s.studyHours)} מתוך ${this.data.goals.studyHours} שעות יעד — הוסף חלון לימוד.` });
+    } else if (s.studyHours >= this.data.goals.studyHours) {
+      out.push({ icon:'🎯', color:'var(--teal-500)', title:'עומד ביעד הלימוד', text:`כל הכבוד! עברת את יעד ${this.data.goals.studyHours} שעות שבועיות.` });
+    }
+    if (s.workHours > this.data.goals.workHours) {
+      out.push({ icon:'💪', color:'var(--blue-500)', title:'עבדת מעל היעד', text:`${Math.round(s.workHours)} שעות עבודה — ₪${s.salary.toLocaleString('he-IL')} צפויים.` });
+    }
+    out.push({ icon:'⚡', color:'var(--blue-400)', title:'חלון אנרגיה מומלץ', text:'בין 14:00–17:00 רוב הסטודנטים מציגים ריכוז גבוה במיוחד.' });
+    return out.slice(0, 4);
+  },
+
+  // ── SETTINGS ─────────────────────────────────────────────
+  renderSettings() {
+    const u = this.data.user;
+    document.getElementById('prof-avatar').textContent = (u.name||'?')[0];
+    document.getElementById('prof-name').textContent = u.name;
+    document.getElementById('prof-role').textContent = `${u.role}${u.workplace ? ' / ' + u.workplace : ''}`;
+    document.getElementById('prof-events').textContent = this.data.events.length;
+    document.getElementById('prof-courses').textContent = (this.data.courses||[]).length;
+    const s = this.computeStats();
+    document.getElementById('prof-balance').textContent = s.balance + '%';
+
+    document.getElementById('profile-name-input').value = u.name || '';
+    document.getElementById('profile-role-input').value = u.role || '';
+    document.getElementById('profile-inst-input').value = u.institution || '';
+    document.getElementById('profile-rate-input').value = u.hourlyRate || 50;
+
+    document.getElementById('settings-list').innerHTML = Object.entries(this.data.settings).map(([k,v]) => `
+      <div class="setting-row">
+        <div class="setting-info"><h4>${SETTING_LABELS[k].title}</h4><p>${SETTING_LABELS[k].desc}</p></div>
+        <div class="toggle ${v?'on':''}" onclick="App.toggleSetting('${k}')"></div>
+      </div>
+    `).join('');
+
+    document.getElementById('goals-inputs').innerHTML = Object.entries(this.data.goals).map(([k,v]) => `
+      <div>
+        <label class="input-label">${GOAL_LABELS[k].icon} ${GOAL_LABELS[k].title}</label>
+        <input type="number" value="${v}" class="input-field" oninput="App.setGoal('${k}', this.value)"/>
+      </div>
+    `).join('');
+  },
+
+  toggleSetting(k) {
+    this.data.settings[k] = !this.data.settings[k];
+    this.save();
+    this.showToast(`${SETTING_LABELS[k].title} ${this.data.settings[k] ? 'הופעל ✓' : 'כובה'}`, 'success');
+  },
+  setGoal(k, v) {
+    this.data.goals[k] = parseInt(v) || 0;
+    Store.save(this.data);
+    clearTimeout(this._goalTimer);
+    this._goalTimer = setTimeout(() => { this.renderDashboard(); this.showToast('יעדים נשמרו ✓','success'); }, 600);
+  },
+
+  // ── ADD/EDIT EVENTS ──────────────────────────────────────
+  openAddModal(type = null, dateOverride = null) {
+    this.editingEventId = null;
+    document.getElementById('modal-title').textContent = 'הוספת אירוע חדש';
+    this.currentEventType = type || 'shift';
+    this.updateEventTypeBtns();
+    document.getElementById('ev-title').value = '';
+    document.getElementById('ev-location').value = '';
+    document.getElementById('ev-date').value = dateOverride || todayISO(0);
+    document.getElementById('ev-start').value = '08:00';
+    document.getElementById('ev-end').value = '16:00';
+    document.getElementById('conflict-box').classList.remove('show');
+    document.getElementById('addModal').classList.add('show');
+    setTimeout(() => document.getElementById('ev-title').focus(), 150);
+  },
+  closeAddModal() { document.getElementById('addModal').classList.remove('show'); },
+
+  updateEventTypeBtns() {
+    document.querySelectorAll('.event-type-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === this.currentEventType);
+    });
+    const courseWrap = document.getElementById('ev-course-wrap');
+    const locLabel = document.getElementById('ev-location-label');
+    const needsCourse = this.currentEventType === 'exam' || this.currentEventType === 'study';
+    courseWrap.style.display = needsCourse ? 'block' : 'none';
+    locLabel.textContent = this.currentEventType === 'shift' ? 'מיקום / מקום עבודה' : 'מיקום (אופציונלי)';
+    if (needsCourse) {
+      const sel = document.getElementById('ev-course');
+      const courses = this.data.courses || [];
+      sel.innerHTML = (this.currentEventType === 'study' ? '<option value="">— ללא קורס —</option>' : '')
+        + courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+  },
+
+  async saveEvent() {
+    const title    = document.getElementById('ev-title').value.trim();
+    const location = document.getElementById('ev-location').value.trim();
+    const date     = document.getElementById('ev-date').value;
+    const start    = document.getElementById('ev-start').value;
+    const end      = document.getElementById('ev-end').value;
+    const courseId = document.getElementById('ev-course').value || null;
+    if (!title) { this.showToast('נדרש להזין כותרת', 'error'); return; }
+    if (!date || !start || !end) { this.showToast('נדרשים תאריך ושעות', 'error'); return; }
+    if (this.currentEventType === 'exam' && !courseId) { this.showToast('יש לבחור קורס למבחן/מטלה', 'error'); return; }
+    if (!sb || !this.userId) { this.showToast('לא מחובר ל-Supabase', 'error'); return; }
+
+    const ev = { id: 'pending', type: this.currentEventType, title, location, date, start, end };
+    const conflict = this.detectConflict(ev);
+
+    if (conflict && !document.getElementById('conflict-box').classList.contains('show')) {
+      document.getElementById('conflict-text').textContent = conflict.replace(/<[^>]+>/g, '');
+      document.getElementById('conflict-box').classList.add('show');
+      this.showToast('זוהתה התנגשות — לחץ שמור שוב לאישור', 'error');
+      return;
+    }
+
+    try {
+      let startDT = `${date}T${start}:00`;
+      let endDT = `${date}T${end}:00`;
+      if (end <= start) { // overnight shift/session
+        const d2 = new Date(date); d2.setDate(d2.getDate()+1);
+        endDT = `${d2.toISOString().slice(0,10)}T${end}:00`;
+      }
+      const [sh,sm] = start.split(':').map(Number), [eh,em] = end.split(':').map(Number);
+      let durMin = (eh*60+em) - (sh*60+sm); if (durMin < 0) durMin += 24*60;
+
+      if (this.currentEventType === 'shift') {
+        const workplaceId = await this.getOrCreateWorkplaceId(location || this.data.user.workplace);
+        const { error } = await sb.from('shifts').insert({
+          user_id: this.userId, workplace_id: workplaceId, shift_type: title,
+          start_datetime: startDT, end_datetime: endDT, notes: location || null,
+        });
+        if (error) throw error;
+      } else if (this.currentEventType === 'exam') {
+        const { error } = await sb.from('exams').insert({
+          user_id: this.userId, course_id: courseId, title, exam_date: date,
+          start_time: start, duration_minutes: durMin, location: location || null,
+        });
+        if (error) throw error;
+      } else { // study
+        const { error } = await sb.from('study_sessions').insert({
+          user_id: this.userId, course_id: courseId, start_datetime: startDT,
+          end_datetime: endDT, topic: title,
+        });
+        if (error) throw error;
+      }
+      this.closeAddModal();
+      this.showToast(`"${title}" נוסף ✓`, 'success');
+      await this.loadFromSupabase();
+    } catch (err) {
+      this.showToast('שגיאה בשמירה: ' + (err.message || err), 'error');
+    }
+  },
+
+  detectConflict(ev) {
+    const evS = new Date(`${ev.date}T${ev.start}`);
+    const evE = new Date(`${ev.date}T${ev.end}`);
+    if (evE < evS) evE.setDate(evE.getDate() + 1);
+
+    for (const o of this.data.events) {
+      if (o.id === ev.id) continue;
+      const oS = new Date(`${o.date}T${o.start}`);
+      const oE = new Date(`${o.date}T${o.end}`);
+      if (oE < oS) oE.setDate(oE.getDate() + 1);
+      if (evS < oE && evE > oS) return `חפיפה עם: ${o.title} (${o.start}-${o.end})`;
+    }
+
+    if (ev.type === 'shift' && this.data.settings.blockNightBeforeExam && parseInt(ev.start) >= 22) {
+      const exam = this.data.events.find(e => {
+        if (e.type !== 'exam') return false;
+        const diff = (new Date(e.date) - new Date(ev.date)) / 86400000;
+        return diff > 0 && diff < 2;
+      });
+      if (exam) return `יש לך מבחן "${exam.title}" ב-${exam.date}. משמרת לילה תפגע בערנות!`;
+    }
+    return null;
+  },
+
+  async deleteEvent(id) {
+    const e = this.data.events.find(x => x.id === id);
+    if (!e) return;
+    if (!confirm(`למחוק את "${e.title}"?`)) return;
+    try {
+      const { error } = await sb.from(e._table).delete().eq('id', id);
+      if (error) throw error;
+      this.showToast('האירוע נמחק', 'error');
+      await this.loadFromSupabase();
+    } catch (err) {
+      this.showToast('שגיאה במחיקה: ' + (err.message || err), 'error');
+    }
+  },
+
+  // ── RENDER EVENT ROW ──────────────────────────────────────
+  renderEventRow(e) {
+    const cfg = {
+      shift: { emoji:'🚑', chip:'chip-blue' },
+      study: { emoji:'📚', chip:'chip-teal' },
+      exam:  { emoji:'📝', chip:'chip-amber' },
+    }[e.type];
+    const h = this.hoursOf(e);
+    const dateLabel = this.formatDate(e.date);
+    return `<div class="event-row ${e.type}">
+      <div class="event-emoji ${e.type}">${cfg.emoji}</div>
+      <div class="event-info">
+        <div class="event-title">${e.title}</div>
+        <div class="event-meta">${dateLabel} • ${e.start}–${e.end}${e.location ? ' • ' + e.location : ''}</div>
+      </div>
+      <span class="chip ${cfg.chip}">${h.toFixed(0)}ש׳</span>
+      <button class="event-delete" onclick="App.deleteEvent('${e.id}')" title="מחק">✕</button>
+    </div>`;
+  },
+
+  formatDate(iso) {
+    const d = new Date(iso);
+    const today = new Date(); today.setHours(0,0,0,0);
+    const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+    const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+    if (d.toDateString() === today.toDateString())     return 'היום';
+    if (d.toDateString() === tomorrow.toDateString())  return 'מחר';
+    if (d.toDateString() === yesterday.toDateString()) return 'אתמול';
+    return d.toLocaleDateString('he-IL', { day:'numeric', month:'short' });
+  },
+
+  resetData() {
+    if (!confirm('האיפוס ימחק הגדרות ויעדים מקומיים בלבד (לא ימחק נתונים מ-Supabase). להמשיך?')) return;
+    Store.reset();
+    const fresh = Store.load();
+    this.data.settings = fresh.settings;
+    this.data.goals = fresh.goals;
+    this.save();
+    this.showToast('הגדרות ויעדים אופסו', 'error');
+  },
+
+  // ── PROFILE PERSISTENCE (Supabase) ────────────────────────
+  async saveProfileField(field, value) {
+    if (!sb || !this.userId) return;
+    const colMap = { name: 'full_name', role: 'role_at_work', institution: 'academic_institution' };
+    if (field === 'hourlyRate') {
+      if (this.workplaces[0]) {
+        await sb.from('workplaces').update({ base_hourly_rate: value }).eq('id', this.workplaces[0].id);
+      } else if (value) {
+        const wpName = this.data.user.workplace || 'מקום עבודה';
+        const id = await this.getOrCreateWorkplaceId(wpName);
+        await sb.from('workplaces').update({ base_hourly_rate: value }).eq('id', id);
+      }
+      return;
+    }
+    const col = colMap[field];
+    if (!col) return;
+    await sb.from('profiles').upsert({ id: this.userId, [col]: value });
+  },
+
+  // ── INIT ─────────────────────────────────────────────────
+  init() {
+    // Event type buttons
+    document.querySelectorAll('.event-type-btn').forEach(b =>
+      b.addEventListener('click', () => { this.currentEventType = b.dataset.type; this.updateEventTypeBtns(); })
+    );
+
+    // Profile inputs — שמירה מקומית מיידית + שמירה ל-Supabase (debounced)
+    const bindInput = (id, field) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', e => {
+        const val = field === 'hourlyRate' ? (parseInt(e.target.value)||50) : e.target.value;
+        this.data.user[field] = val;
+        Store.save(this.data);
+        this.renderUserCard();
+        clearTimeout(this._profileTimer);
+        this._profileTimer = setTimeout(async () => {
+          await this.saveProfileField(field, val);
+          this.showToast('הפרופיל עודכן ✓','success');
+        }, 800);
+      });
+    };
+    bindInput('profile-name-input', 'name');
+    bindInput('profile-role-input', 'role');
+    bindInput('profile-inst-input', 'institution');
+    bindInput('profile-rate-input', 'hourlyRate');
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', e => this.handleSearch(e.target.value));
+
+    this.renderAll();
+  },
+
+  handleSearch(q) {
+    if (!q.trim()) return;
+    const qLow = q.toLowerCase();
+    const matchedEvs = this.data.events.filter(e =>
+      e.title.includes(q) || (e.location||'').includes(q) || e.date.includes(q)
+    );
+    const matchedCourses = (this.data.courses||[]).filter(c =>
+      c.name.includes(q) || c.lecturer.includes(q)
+    );
+    if (matchedEvs.length + matchedCourses.length > 0) {
+      this.showToast(`נמצאו ${matchedEvs.length + matchedCourses.length} תוצאות עבור "${q}"`);
+    } else {
+      this.showToast(`לא נמצאו תוצאות עבור "${q}"`);
+    }
+  },
+};
+
+App.init();
+Auth.init();
+</script>
+</body>
+</html>
