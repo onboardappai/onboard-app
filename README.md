@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **קישור לפרויקט חי (Vercel)** | _להשלים לאחר הדיפלוי — ראו [DEPLOY.md](./DEPLOY.md)_ |
-| **קישור ל-GitHub** | _להשלים לאחר ה-push — ראו [DEPLOY.md](./DEPLOY.md)_ |
+| **קישור לפרויקט חי (Vercel)** | [https://onboard-app-taupe.vercel.app](https://onboard-app-taupe.vercel.app) |
+| **קישור ל-GitHub** | [https://github.com/onboardappai/onboard-app](https://github.com/onboardappai/onboard-app) |
 
 ---
 
